@@ -1,2888 +1,358 @@
 <!DOCTYPE html>
-<html lang="tr">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="theme-color" content="#0f766e">
-  <title>Diyabet Takip</title>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-  <style>
-    :root {
-      --primary: #0f766e;
-      --primary-dark: #0d9488;
-      --primary-light: #ccfbf1;
-      --accent: #f59e0b;
-      --danger: #dc2626;
-      --success: #16a34a;
-      --bg: #f0fdfa;
-      --card: #ffffff;
-      --text: #134e4a;
-      --text-muted: #64748b;
-      --border: #99f6e4;
-      --shadow: 0 4px 20px rgba(15, 118, 110, 0.12);
-      --radius: 16px;
-      --input-bg: #f8fffe;
-      --stopped-bg: #f1f5f9;
-      --stopped-border: #94a3b8;
-    }
-    [data-theme="dark"] {
-      --primary: #2dd4bf;
-      --primary-dark: #14b8a6;
-      --primary-light: #134e4a;
-      --accent: #fbbf24;
-      --danger: #f87171;
-      --success: #4ade80;
-      --bg: #0f172a;
-      --card: #1e293b;
-      --text: #e2e8f0;
-      --text-muted: #94a3b8;
-      --border: #334155;
-      --shadow: 0 4px 20px rgba(0,0,0,0.4);
-      --input-bg: #0f172a;
-      --stopped-bg: #1e293b;
-      --stopped-border: #64748b;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      min-height: 100vh;
-      padding-bottom: 80px;
-      line-height: 1.5;
-      transition: background 0.3s, color 0.3s;
-    }
-    .header {
-      background: linear-gradient(135deg, #0f766e 0%, #0d9488 100%);
-      color: white;
-      padding: 10px 14px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      box-shadow: 0 2px 12px rgba(15, 118, 110, 0.25);
-    }
-    [data-theme="dark"] .header {
-      background: linear-gradient(135deg, #134e4a 0%, #0f766e 100%);
-    }
-    .header h1 {
-      font-size: 1.05rem;
-      font-weight: 700;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      line-height: 1.25;
-    }
-    .header-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-    }
-    .header p { display: none; }
-    .theme-btn {
-      background: rgba(255,255,255,0.2);
-      border: none;
-      color: white;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      font-size: 1.1rem;
-      cursor: pointer;
-      flex-shrink: 0;
-    }
-    .nav { display: none !important; }
-    .nav-btn { display: none; }
-    .header-menu-btn {
-      display: block;
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: none;
-      border-bottom: 1px solid rgba(255,255,255,0.12);
-      color: white;
-      padding: 12px 16px;
-      font-size: 0.95rem;
-      cursor: pointer;
-    }
-    .header-menu-btn:last-child { border-bottom: none; }
-    .header-menu-btn:hover, .header-menu-btn:active { background: rgba(255,255,255,0.12); }
-    .container { max-width: 960px; margin: 0 auto; padding: 10px 12px; }
-    /* Yatay (landscape) ekranda yazı şişmesin */
-    @media (orientation: landscape) and (max-height: 500px) {
-      .header { padding: 6px 12px; }
-      .header h1 { font-size: 0.95rem; }
-      .container { padding: 6px 10px; }
-      .card { padding: 10px !important; margin-bottom: 8px; }
-      .card-title { font-size: 0.9rem; margin-bottom: 6px; }
-      .stat-card .value { font-size: 1.15rem; }
-      .chart-wrap { height: 180px !important; }
-      .info-box p, .info-box h4 { font-size: 0.82rem; }
-      body { padding-bottom: 64px; }
-    }
-    @media (max-width: 600px) {
-      .stats-grid { grid-template-columns: repeat(2, 1fr) !important; gap: 8px; }
-      .stat-card { padding: 10px; }
-      .stat-card .value { font-size: 1.25rem; }
-      .chart-wrap { height: 220px; }
-      #userBanner { display: none !important; }
-    }
-    .card {
-      background: var(--card);
-      border-radius: var(--radius);
-      box-shadow: var(--shadow);
-      padding: 18px;
-      margin-bottom: 16px;
-      border: 1px solid var(--border);
-      transition: background 0.3s, border 0.3s;
-    }
-    .card-title {
-      font-size: 1.05rem;
-      font-weight: 700;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--primary);
-    }
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .stat-card {
-      background: linear-gradient(135deg, var(--primary-light), var(--card));
-      border-radius: 12px;
-      padding: 8px 10px;
-      text-align: center;
-      border: 1px solid var(--border);
-    }
-    [data-theme="dark"] .stat-card {
-      background: linear-gradient(135deg, #134e4a, #1e293b);
-    }
-    .stat-card .label { font-size: 0.65rem; color: var(--text-muted); font-weight: 600; }
-    .stat-card .value { font-size: 1.2rem; font-weight: 800; color: var(--primary); margin: 2px 0; line-height: 1.15; }
-    .stat-card .sub { font-size: 0.62rem; color: var(--text-muted); }
-    .stat-card.warning .value { color: var(--accent); }
-    .stat-card.danger .value { color: var(--danger); }
-    .stat-card.good .value { color: var(--success); }
-    .form-group { margin-bottom: 14px; }
-    .form-group label {
-      display: block;
-      font-size: 0.85rem;
-      font-weight: 600;
-      margin-bottom: 5px;
-      color: var(--text);
-    }
-    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    @media (max-width: 500px) {
-      .form-row { grid-template-columns: 1fr; }
-    }
-    input, select, textarea {
-      width: 100%;
-      padding: 12px 14px;
-      border: 1.5px solid var(--border);
-      border-radius: 12px;
-      font-size: 1rem;
-      background: var(--input-bg);
-      color: var(--text);
-      transition: border 0.2s;
-    }
-    input:focus, select:focus, textarea:focus {
-      outline: none;
-      border-color: var(--primary);
-      box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.15);
-    }
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      padding: 12px 20px;
-      border: none;
-      border-radius: 12px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .btn-primary {
-      background: linear-gradient(135deg, #0f766e, #0d9488);
-      color: white;
-      box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3);
-    }
-    .btn-primary:hover { transform: translateY(-1px); }
-    .btn-secondary {
-      background: var(--primary-light);
-      color: var(--primary);
-    }
-    [data-theme="dark"] .btn-secondary {
-      background: #334155;
-      color: #2dd4bf;
-    }
-    .btn-danger {
-      background: #fee2e2;
-      color: #b91c1c;
-    }
-    [data-theme="dark"] .btn-danger {
-      background: #7f1d1d;
-      color: #fecaca;
-    }
-    .btn-sm { padding: 6px 10px; font-size: 0.78rem; border-radius: 8px; }
-    .btn-block { width: 100%; }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.82rem;
-    }
-    th, td {
-      padding: 9px 6px;
-      text-align: left;
-      border-bottom: 1px solid var(--border);
-    }
-    th {
-      background: var(--primary-light);
-      font-weight: 700;
-      color: var(--primary);
-      position: sticky;
-      top: 0;
-      white-space: nowrap;
-    }
-    [data-theme="dark"] th { background: #134e4a; }
-    tr:hover { background: rgba(15,118,110,0.05); }
-    .badge {
-      display: inline-block;
-      padding: 2px 7px;
-      border-radius: 20px;
-      font-size: 0.68rem;
-      font-weight: 600;
-    }
-    .badge-ok { background: #dcfce7; color: #166534; }
-    .badge-warn { background: #fef3c7; color: #92400e; }
-    .badge-bad { background: #fee2e2; color: #991b1b; }
-    /* G yeşil yuvarlak · H mavi köşeli · K mor elips + çerçeve */
-    .badge-g, .badge-h, .badge-k {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-width: 22px;
-      height: 22px;
-      padding: 0 6px;
-      font-size: 0.75rem;
-      font-weight: 800;
-      letter-spacing: 0.02em;
-      line-height: 1;
-      border: 2px solid transparent;
-    }
-    .badge-g, .badge-home {
-      background: #16a34a;
-      color: #fff !important;
-      border-radius: 50%;
-      border-color: #15803d;
-      box-shadow: 0 1px 2px rgba(22,163,74,0.35);
-    }
-    .badge-h, .badge-lab {
-      background: #2563eb;
-      color: #fff !important;
-      border-radius: 4px;
-      border-color: #1d4ed8;
-      box-shadow: 0 1px 2px rgba(37,99,235,0.35);
-    }
-    .badge-k, .badge-kg {
-      background: #7c3aed;
-      color: #fff !important;
-      border-radius: 10px;
-      border-color: #5b21b6;
-      box-shadow: 0 1px 2px rgba(124,58,237,0.4);
-    }
-    [data-theme="dark"] .badge-ok { background: #14532d; color: #86efac; }
-    [data-theme="dark"] .badge-warn { background: #78350f; color: #fde68a; }
-    [data-theme="dark"] .badge-bad { background: #7f1d1d; color: #fecaca; }
-    [data-theme="dark"] .badge-g, [data-theme="dark"] .badge-home {
-      background: #22c55e; color: #052e16 !important; border-color: #16a34a;
-    }
-    [data-theme="dark"] .badge-h, [data-theme="dark"] .badge-lab {
-      background: #3b82f6; color: #eff6ff !important; border-color: #2563eb;
-    }
-    [data-theme="dark"] .badge-k, [data-theme="dark"] .badge-kg {
-      background: #a78bfa; color: #2e1065 !important; border-color: #7c3aed;
-    }
-    .chart-wrap {
-      position: relative;
-      height: 280px;
-      margin: 10px 0;
-    }
-    .section { display: none; }
-    .section.active { display: block; animation: fadeIn 0.25s ease; }
-    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-    .med-item {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 10px;
-      border-left: 5px solid var(--success);
-    }
-    .med-item.stopped {
-      background: var(--stopped-bg);
-      border-left: 5px solid var(--stopped-border);
-      opacity: 0.78;
-      filter: grayscale(0.4);
-    }
-    .med-item.stopped .med-name {
-      text-decoration: line-through;
-      color: var(--text-muted);
-    }
-    .med-name { font-weight: 700; font-size: 1.05rem; }
-    .med-dose { color: var(--text-muted); font-size: 0.9rem; }
-    .info-box {
-      background: var(--primary-light);
-      border-radius: 12px;
-      padding: 14px;
-      margin-bottom: 12px;
-      border: 1px solid var(--border);
-    }
-    [data-theme="dark"] .info-box {
-      background: #134e4a;
-    }
-    .info-box h4 { color: var(--primary); margin-bottom: 6px; }
-    .info-box p { font-size: 0.9rem; color: var(--text); }
-    .homa-result {
-      background: var(--primary-light);
-      border-radius: 12px;
-      padding: 12px;
-      text-align: center;
-      margin-top: 4px;
-      font-weight: 700;
-      font-size: 1.15rem;
-      min-height: 48px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .footer-nav {
-      position: fixed;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: var(--card);
-      border-top: 1px solid var(--border);
-      display: flex;
-      justify-content: space-around;
-      padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
-      z-index: 90;
-      box-shadow: 0 -4px 20px rgba(0,0,0,0.06);
-    }
-    .footer-nav button {
-      background: none;
-      border: none;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 2px;
-      font-size: 0.68rem;
-      color: var(--text-muted);
-      cursor: pointer;
-      padding: 6px 8px;
-    }
-    .footer-nav button.active { color: var(--primary); font-weight: 600; }
-    .footer-nav .icon { font-size: 1.3rem; }
-    .modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0,0,0,0.55);
-      z-index: 200;
-      align-items: flex-end;
-      justify-content: center;
-    }
-    .modal.open { display: flex; }
-    .modal-content {
-      background: var(--card);
-      width: 100%;
-      max-width: 520px;
-      max-height: 92vh;
-      overflow-y: auto;
-      border-radius: 20px 20px 0 0;
-      padding: 20px;
-      animation: slideUp 0.3s ease;
-    }
-    @keyframes slideUp { from { transform: translateY(100%); } to { transform: none; } }
-    .modal-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      margin-bottom: 16px;
-    }
-    .modal-header h3 { font-size: 1.15rem; color: var(--primary); }
-    .close-btn {
-      background: var(--border);
-      border: none;
-      width: 36px;
-      height: 36px;
-      border-radius: 50%;
-      font-size: 1.2rem;
-      cursor: pointer;
-      color: var(--text);
-    }
-    .table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-    table th, table td { padding: 5px 6px; font-size: 0.8rem; vertical-align: middle; text-align: center; }
-    table th { white-space: nowrap; }
-    table td.note-cell { max-width: 100px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.75rem; color: var(--text-muted); text-align: left; }
-    tr.event-row td {
-      background: rgba(99,102,241,0.06);
-      text-align: left;
-      font-size: 0.8rem;
-      font-weight: 400;
-      padding: 5px 6px;
-      color: #5b21b6;
-      vertical-align: middle;
-      line-height: 1.25;
-    }
-    tr.event-row td strong { font-weight: 600; font-size: inherit; }
-    [data-theme="dark"] tr.event-row td { background: rgba(129,140,248,0.1); color: #a5b4fc; }
-    @media (max-width: 640px) {
-      tr.event-row td { font-size: 0.8rem; padding: 5px 6px; }
-    }
-    .med-chip {
-      display: flex; align-items: center; gap: 10px;
-      background: var(--card); border: 1px solid var(--border);
-      border-radius: 14px; padding: 10px 12px; margin-bottom: 8px;
-      box-shadow: 0 1px 4px rgba(15,118,110,0.06);
-    }
-    .med-chip.stopped { opacity: 0.72; border-style: dashed; background: var(--stopped-bg); }
-    .med-avatar {
-      width: 40px; height: 40px; border-radius: 12px;
-      background: linear-gradient(135deg, #0f766e, #14b8a6);
-      color: #fff; display: flex; align-items: center; justify-content: center;
-      font-weight: 700; font-size: 0.95rem; flex-shrink: 0;
-    }
-    .med-chip.stopped .med-avatar { background: linear-gradient(135deg, #94a3b8, #64748b); }
-    .med-chip-body { flex: 1; min-width: 0; }
-    .med-chip-title { font-weight: 700; font-size: 0.95rem; }
-    .med-chip-title a { color: var(--text); text-decoration: none; border-bottom: 1px dashed var(--primary); }
-    .med-chip-meta { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
-    .med-chip-actions { display: flex; gap: 4px; flex-shrink: 0; }
-    .note { font-size: 0.78rem; color: var(--text-muted); margin-top: 8px; }
-    .filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 12px;
-      align-items: center;
-    }
-    .filter-bar select {
-      width: auto;
-      min-width: 140px;
-      padding: 8px 12px;
-      font-size: 0.85rem;
-    }
-    .filter-label { font-size: 0.85rem; font-weight: 600; }
-    .settings-row {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 0;
-      border-bottom: 1px solid var(--border);
-    }
-    .settings-row:last-child { border-bottom: none; }
-    @media (min-width: 768px) {
-      .footer-nav { display: none; }
-      body { padding-bottom: 20px; }
-      .modal { align-items: center; }
-      .modal-content { border-radius: 20px; max-height: 85vh; }
-    }
-  </style>
-</head>
-<body>
-  <div class="header">
-    <div class="header-top">
-      <h1 id="menuTrigger" style="cursor:pointer;user-select:none;" title="Menü">🩺 <span id="appTitle">Diyabet Takip</span> <span style="opacity:0.75;font-size:0.75em;">▾</span></h1>
-      <button class="theme-btn" id="themeToggle" title="Tema değiştir">🌙</button>
-    </div>
-    <div id="headerMenu" style="display:none;margin-top:8px;background:rgba(0,0,0,0.2);border-radius:12px;overflow:hidden;">
-      <button type="button" class="header-menu-btn" data-section="dashboard">🏠 Özet</button>
-      <button type="button" class="header-menu-btn" data-section="measurements">📋 Ölçümler</button>
-      <button type="button" class="header-menu-btn" data-section="add">➕ Ekle</button>
-      <button type="button" class="header-menu-btn" data-section="meds">💊 İlaçlar</button>
-      <button type="button" class="header-menu-btn" data-section="info">ℹ️ Bilgi / Ayar</button>
-    </div>
-  </div>
-
-  <div class="container">
-    <!-- DASHBOARD -->
-    <div id="dashboard" class="section active">
-      <div class="stats-grid" id="statsGrid"></div>
-      <div class="card">
-        <div class="card-title" style="justify-content:space-between;flex-wrap:wrap;gap:6px;">
-          <span>📈 Grafik</span>
-          <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;">
-            <button class="btn btn-sm btn-secondary chart-quick" type="button" data-days="7" onclick="setChartQuickDays(7)">Haftalık</button>
-            <button class="btn btn-sm btn-secondary chart-quick" type="button" data-days="30" onclick="setChartQuickDays(30)">Aylık</button>
-            <button class="btn btn-sm btn-secondary chart-quick" type="button" data-days="90" onclick="setChartQuickDays(90)">3 Aylık</button>
-            <button class="btn btn-sm btn-secondary chart-quick" type="button" data-days="all" onclick="setChartQuickDays('all')">Tümü</button>
-            <button class="btn btn-sm btn-secondary" type="button" onclick="openChartFilterModal()">🔎 Filtre</button>
-          </div>
-        </div>
-        <p class="note" id="chartFilterInfo" style="margin:0 0 8px;"></p>
-        <div class="chart-wrap">
-          <canvas id="mainChart"></canvas>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-top:6px;flex-wrap:wrap;gap:6px;">
-          <p class="note" style="margin:0;">🟢 Glukoz • 🟡 HbA1c • 🟣 Olay</p>
-          <div style="display:flex;gap:4px;flex-wrap:wrap;">
-            <button class="btn btn-sm btn-secondary" type="button" id="btnSplitCharts" onclick="toggleSplitCharts()">Grafikleri ayır</button>
-            <button class="btn btn-sm btn-secondary" type="button" id="btnKgChart" onclick="toggleKgChart()">Kilo grafiği</button>
-          </div>
-        </div>
-        <div id="splitCharts" style="display:none;margin-top:10px;">
-          <div class="note" style="margin-bottom:4px;font-weight:600;color:var(--success);">Glukoz</div>
-          <div class="chart-wrap" style="height:200px;">
-            <canvas id="chartGlukoz"></canvas>
-          </div>
-          <div class="note" style="margin:10px 0 4px;font-weight:600;color:#ca8a04;">HbA1c</div>
-          <div class="chart-wrap" style="height:200px;">
-            <canvas id="chartHba1c"></canvas>
-          </div>
-        </div>
-        <div id="kgChartBox" style="display:none;margin-top:10px;">
-          <div class="note" style="margin-bottom:6px;font-weight:600;">Kilo karşılaştırması</div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:8px;font-size:0.82rem;">
-            <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="kgShowKg" checked onchange="renderChart()"> <span style="color:#6366f1;font-weight:600;">Kilo</span></label>
-            <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="kgShowG" onchange="renderChart()"> <span style="color:#16a34a;font-weight:600;">Glukoz</span></label>
-            <label style="display:flex;align-items:center;gap:4px;"><input type="checkbox" id="kgShowH" onchange="renderChart()"> <span style="color:#ca8a04;font-weight:600;">HbA1c</span></label>
-          </div>
-          <div class="chart-wrap" style="height:220px;">
-            <canvas id="chartKg"></canvas>
-          </div>
-        </div>
-      </div>
-      <div class="card">
-        <div class="card-title">📋 Son 5 Ölçüm</div>
-        <div id="last5Preview"></div>
-      </div>
-      <div class="card">
-        <div class="card-title">💊 Aktif İlaçlar</div>
-        <div id="activeMedsPreview"></div>
-      </div>
-    </div>
-
-    <!-- MEASUREMENTS -->
-    <div id="measurements" class="section">
-      <div class="card">
-        <div class="card-title" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
-          <span>📋 Tüm Ölçümler</span>
-          </div>
-        <div class="filter-bar">
-          <span class="filter-label">Filtre:</span>
-          <select id="filterYer">
-            <option value="all">Yer: Tümü</option>
-            <option value="hastane">H (Hastane)</option>
-            <option value="glukometre">G (Glukometre)</option>
-          </select>
-          <select id="filterAcTok">
-            <option value="all">Aç/Tok: Tümü</option>
-            <option value="ac">Açlık</option>
-            <option value="tok">Tokluk</option>
-          </select>
-          <select id="filterHoma">
-            <option value="all">HOMA: Tümü</option>
-            <option value="var">Sadece HOMA’lı</option>
-            <option value="yok">HOMA’sız</option>
-          </select>
-          <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;white-space:nowrap;">
-            <input type="checkbox" id="filterShowKg" onchange="renderTable()">
-            Kilo kayıtlarını göster
-          </label>
-        </div>
-        <div class="table-wrap">
-          <table id="measTable">
-            <thead>
-              <tr>
-                <th>Tarih</th>
-                <th>Saat</th>
-                <th>A-T</th>
-                <th>Glukoz</th>
-                <th>HbA1c</th>
-                <th>İnsülin</th>
-                <th>HOMA</th>
-                <th>Kilo</th>
-                <th>Yer</th>
-                <th>Açıklama</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ADD -->
-    <div id="add" class="section">
-      <!-- Seçim ekranı -->
-      <div class="card" id="addChooser">
-        <div class="card-title">➕ Ne eklemek istiyorsunuz?</div>
-        <button type="button" class="btn btn-primary btn-block" style="margin-bottom:10px;padding:14px" onclick="openAddType('glucose')">🩸 Şeker ölçümü</button>
-        <button type="button" class="btn btn-secondary btn-block" style="margin-bottom:10px;padding:14px" onclick="openAddType('kg')">⚖️ Kilo ölçümü</button>
-        <button type="button" class="btn btn-secondary btn-block" style="padding:14px" onclick="openAddType('event')">📌 Olay</button>
-      </div>
-
-      <!-- Şeker formu -->
-      <div class="card" id="addGlucoseCard" style="display:none">
-        <div class="card-title" id="addTitle">🩸 Şeker ölçümü</div>
-        <form id="measForm">
-          <div class="form-row">
-            <div class="form-group">
-              <label>Tarih</label>
-              <input type="date" id="mDate" required>
-            </div>
-            <div class="form-group">
-              <label>Saat</label>
-              <input type="time" id="mTime">
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Ölçüm Yeri</label>
-              <select id="mYer" required>
-                <option value="glukometre" selected>Glukometre</option>
-                <option value="hastane">Hastane</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Aç / Tok</label>
-              <select id="mAcTok" required>
-                <option value="ac">Açlık</option>
-                <option value="tok">Tokluk</option>
-              </select>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Kan Şekeri (mg/dL)</label>
-              <input type="number" id="mGlucose" step="0.1" min="40" max="400" placeholder="örn. 110" required>
-            </div>
-            <div class="form-group">
-              <label>HbA1c (%)</label>
-              <input type="number" id="mHba1c" step="0.1" min="3" max="15" placeholder="örn. 5,5">
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>İnsülin (µU/mL)</label>
-              <input type="number" id="mInsulin" step="0.01" min="0" max="100" placeholder="örn. 9,5">
-            </div>
-            <div class="form-group">
-              <label>HOMA-IR (otomatik)</label>
-              <div class="homa-result" id="homaPreview">—</div>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Kilo (kg) <span style="font-weight:400;color:var(--text-muted)">(opsiyonel)</span></label>
-              <input type="number" id="mKg" step="0.1" min="30" max="250" placeholder="örn. 82,5">
-            </div>
-            <div class="form-group"></div>
-          </div>
-          <div class="form-group">
-            <label>Açıklama (opsiyonel)</label>
-            <textarea id="mNote" rows="2" placeholder="Ek bilgi..."></textarea>
-          </div>
-          <button type="submit" class="btn btn-primary btn-block">Kaydet</button>
-          <button type="button" class="btn btn-secondary btn-block" style="margin-top:8px" id="cancelEditBtn" onclick="cancelEdit()">Geri / İptal</button>
-        </form>
-      </div>
-
-      <!-- Kilo formu -->
-      <div class="card" id="addKgCard" style="display:none">
-        <div class="card-title" id="addKgTitle">⚖️ Kilo ölçümü</div>
-        <form id="kgForm">
-          <div class="form-row">
-            <div class="form-group">
-              <label>Tarih</label>
-              <input type="date" id="kDate" required>
-            </div>
-            <div class="form-group">
-              <label>Saat</label>
-              <input type="time" id="kTime">
-            </div>
-          </div>
-          <div class="form-group">
-            <label>Kilo (kg)</label>
-            <input type="number" id="kKg" step="0.1" min="30" max="250" placeholder="örn. 82,5" required>
-          </div>
-          <div class="form-group">
-            <label>Açıklama (opsiyonel)</label>
-            <textarea id="kNote" rows="2" placeholder="örn. sabah tartı"></textarea>
-          </div>
-          <button type="submit" class="btn btn-primary btn-block">Kaydet</button>
-          <button type="button" class="btn btn-secondary btn-block" style="margin-top:8px" onclick="cancelEdit()">Geri / İptal</button>
-        </form>
-      </div>
-    </div>
-
-    <!-- MEDS -->
-    <div id="meds" class="section">
-      <div class="card">
-        <div class="card-title">💊 İlaç Geçmişi</div>
-        <div id="medsList"></div>
-        <button class="btn btn-secondary btn-block" style="margin-top:12px" onclick="openMedModal()">+ İlaç Ekle</button>
-        <p class="note">İlaç adına tıklayınca kısa bilgi penceresi açılır.</p>
-      </div>
-    </div>
-
-    <!-- INFO / SETTINGS -->
-    <div id="info" class="section">
-      <div class="card">
-        <div class="card-title">👤 Kişi Bilgisi</div>
-        <div class="form-group">
-          <label>Ad Soyad (veya takma ad)</label>
-          <input type="text" id="setUserName" placeholder="örn. Ahmet Yılmaz" maxlength="40">
-        </div>
-        <button class="btn btn-primary btn-block" onclick="saveUserName()">Kaydet</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">📤 Paylaş (PDF)</div>
-        <p class="note" style="margin-bottom:8px">İçerik ve tarih aralığını seçin. Önizleme bu uygulamada açılır; oradan yazdırıp PDF kaydedebilirsiniz.</p>
-        <div class="form-group">
-          <label>İçerik</label>
-          <select id="shareContent">
-            <option value="both">Grafik + veri tablosu</option>
-            <option value="chart">Sadece grafik</option>
-            <option value="data">Sadece veri tablosu</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label>Veri / tarih aralığı</label>
-          <select id="shareScope">
-            <option value="all">Tüm ölçümler</option>
-            <option value="90">Son 90 gün</option>
-            <option value="30">Son 30 gün</option>
-            <option value="7">Son 7 gün</option>
-            <option value="chart">Grafikteki mevcut filtre</option>
-          </select>
-        </div>
-        <button class="btn btn-primary btn-block" onclick="shareAsPdf()">Paylaş önizleme</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">💾 Veri Yönetimi – Dışa Aktar</div>
-        <button class="btn btn-secondary btn-block" onclick="exportData()">JSON Dışa Aktar (Tam Yedek)</button>
-        <button class="btn btn-secondary btn-block" style="margin-top:8px" onclick="exportCSV()">Excel / CSV Dışa Aktar (Ölçümler)</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">📥 Veri Yönetimi – İçe Aktar</div>
-        <p class="note" style="margin-bottom:12px">Excel (.xlsx / .xls), CSV veya JSON. Sütunlar: Tarih, Saat, Glukoz, HbA1c, İnsülin, Kilo, Yer, Aç/Tok, Not</p>
-        <div class="form-group">
-          <label>Dosya seç</label>
-          <input type="file" id="importExcelFile" accept=".xlsx,.xls,.csv,.json" style="padding:10px">
-        </div>
-        <div class="form-group">
-          <label>İçe aktarma şekli</label>
-          <select id="importMode">
-            <option value="ekle">Mevcut verilere Ekle</option>
-            <option value="yukle">Üzerine Yaz</option>
-            <option value="sil">Önce Sil, sonra Yükle</option>
-          </select>
-        </div>
-        <button class="btn btn-primary btn-block" onclick="handleImportFile()">İçe Aktar</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">⚙️ Sınır Değerleri</div>
-        <div class="settings-row">
-          <span>Glukoz sınırı (mg/dL)</span>
-          <input type="number" id="setGlucoseLimit" style="width:90px" min="70" max="150" step="1">
-        </div>
-        <div class="settings-row">
-          <span>HbA1c sınırı (%)</span>
-          <input type="number" id="setHba1cLimit" style="width:90px" min="4" max="8" step="0.1">
-        </div>
-        <div class="settings-row">
-          <span>İnsülin alt (µU/mL)</span>
-          <input type="number" id="setInsulinMin" style="width:90px" min="0" max="50" step="0.1">
-        </div>
-        <div class="settings-row">
-          <span>İnsülin üst (µU/mL)</span>
-          <input type="number" id="setInsulinMax" style="width:90px" min="1" max="100" step="0.1">
-        </div>
-        <p class="note" style="margin:12px 0 4px;font-weight:600;">HOMA-IR aralıkları</p>
-        <div class="settings-row">
-          <span>Normal üst sınır (&lt;)</span>
-          <input type="number" id="setHomaOk" style="width:90px" min="1" max="5" step="0.1">
-        </div>
-        <div class="settings-row">
-          <span>Belirgin alt sınır (≥)</span>
-          <input type="number" id="setHomaMild" style="width:90px" min="2" max="6" step="0.1">
-        </div>
-        <p class="note">&lt;normal → yeşil · normal–belirgin arası → sarı (hafif) · ≥belirgin → kırmızı</p>
-        <button class="btn btn-primary btn-block" style="margin-top:12px" onclick="saveLimits()">Sınırları Kaydet</button>
-      </div>
-
-      <div class="card">
-        <div class="card-title">ℹ️ Nedir? Ne Anlama Gelir?</div>
-        <div class="info-box">
-          <h4>Açlık Kan Şekeri (Glukoz)</h4>
-          <p>En az 8 saat açlık sonrası. Normal genelde &lt;100 mg/dL. 100–125 bozulmuş açlık glukozu, ≥126 diyabet düşündürür.</p>
-        </div>
-        <div class="info-box">
-          <h4>HbA1c</h4>
-          <p>Son 2–3 ayın ortalaması. Parantez: eAG ≈ (28,7×HbA1c)−46,7 mg/dL.</p>
-        </div>
-        <div class="info-box">
-          <h4>HOMA-IR</h4>
-          <p>(Glukoz × İnsülin) ÷ 405. &lt;2 normal · 2–2,9 hafif · ≥3 belirgin. Tanı koymaz.</p>
-        </div>
-        <div class="info-box">
-          <h4>G / H · A-T · Olay</h4>
-          <p><strong>G</strong> Glukometre, <strong>H</strong> Hastane. <strong>Aç</strong>/<strong>Tok</strong>. Olaylar ölçümler arasına not düşer; grafikte mor kesik çizgi ile görünür.</p>
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="card-title">🗑️ Tehlikeli İşlemler</div>
-        <button class="btn btn-danger btn-block" onclick="if(confirm('TÜM ölçüm, olay ve ilaç kayıtları silinecek. Emin misiniz?')){clearAllData()}">Tüm Verileri Sil</button>
-        <p class="note">Veriler tarayıcınızda saklanır.</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- FOOTER NAV -->
-  <div class="footer-nav">
-    <button data-section="dashboard" class="active"><span class="icon">🏠</span>Özet</button>
-    <button data-section="measurements"><span class="icon">📋</span>Ölçüm</button>
-    <button data-section="add"><span class="icon">➕</span>Ekle</button>
-    <button data-section="meds"><span class="icon">💊</span>İlaç</button>
-    <button data-section="info"><span class="icon">ℹ️</span>Ayar</button>
-  </div>
-
-  <!-- MED MODAL -->
-  <div class="modal" id="medModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3 id="medModalTitle">İlaç Ekle</h3>
-        <button class="close-btn" onclick="closeMedModal()">×</button>
-      </div>
-      <form id="medForm">
-        <input type="hidden" id="medId">
-        <div class="form-group">
-          <label>İlaç Adı</label>
-          <input type="text" id="medName" required placeholder="örn. Glifor">
-        </div>
-        <div class="form-group">
-          <label>Doz</label>
-          <input type="text" id="medDose" required placeholder="örn. 1000 mg">
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label>Başlama Tarihi</label>
-            <input type="date" id="medStart" required>
-          </div>
-          <div class="form-group">
-            <label>Kesme Tarihi (boş = aktif)</label>
-            <input type="date" id="medEnd">
-          </div>
-        </div>
-        <div class="form-group">
-          <label>Tür</label>
-          <select id="medType">
-            <option value="diyabet">Diyabet</option>
-            <option value="tansiyon">Tansiyon</option>
-            <option value="diger">Diğer</option>
-          </select>
-        </div>
-        <button type="submit" class="btn btn-primary btn-block">Kaydet</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- SHARE PREVIEW MODAL -->
-  <div class="modal" id="shareModal">
-    <div class="modal-content" style="max-width:720px;max-height:90vh;display:flex;flex-direction:column;">
-      <div class="modal-header">
-        <h3>Paylaş önizleme</h3>
-        <button class="close-btn" onclick="closeShareModal()">×</button>
-      </div>
-      <div id="sharePreviewBody" style="overflow:auto;flex:1;font-size:0.85rem;padding:4px 0;"></div>
-      <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
-        <button type="button" class="btn btn-primary" style="flex:1" onclick="nativeSharePreview()">Paylaş</button>
-        <button type="button" class="btn btn-secondary" style="flex:1" onclick="downloadShareHtml()">Dosya indir</button>
-        <button type="button" class="btn btn-secondary" style="flex:1" onclick="closeShareModal()">Kapat</button>
-      </div>
-      <p class="note" style="margin-top:8px">Paylaş: sistem paylaş paneli (WhatsApp, Mail…). Dosya indir: HTML kaydı. Yeni pencere açılmaz.</p>
-    </div>
-  </div>
-
-  <!-- EVENT MODAL -->
-  <div class="modal" id="eventModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Olay Ekle</h3>
-        <button class="close-btn" onclick="closeEventModal()">×</button>
-      </div>
-      <div class="form-group">
-        <label>Tarih</label>
-        <input type="date" id="evDate" required>
-      </div>
-      <div class="form-group">
-        <label>Olay / açıklama</label>
-        <input type="text" id="evTitle" maxlength="120" placeholder="örn. Spora başladım" required>
-      </div>
-      <button type="button" class="btn btn-primary btn-block" onclick="saveEvent()">Kaydet</button>
-      <button type="button" class="btn btn-secondary btn-block" style="margin-top:8px" onclick="closeEventModal()">İptal</button>
-    </div>
-  </div>
-
-  <!-- NOTE POPUP -->
-  <div class="modal" id="notePopupModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Açıklama</h3>
-        <button class="close-btn" onclick="closeNotePopup()">×</button>
-      </div>
-      <p id="notePopupBody" style="white-space:pre-wrap;line-height:1.5;"></p>
-      <button type="button" class="btn btn-primary btn-block" style="margin-top:12px" onclick="closeNotePopup()">Kapat</button>
-    </div>
-  </div>
-
-  <!-- MED INFO POPUP -->
-  <div class="modal" id="medInfoModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3 id="medInfoTitle">İlaç</h3>
-        <button class="close-btn" onclick="closeMedInfo()">×</button>
-      </div>
-      <div id="medInfoBody"></div>
-      <button type="button" class="btn btn-primary btn-block" style="margin-top:12px" onclick="closeMedInfo()">Kapat</button>
-    </div>
-  </div>
-
-  <!-- CHART FILTER MODAL -->
-  <div class="modal" id="chartFilterModal">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h3>Grafik Filtreleri</h3>
-        <button class="close-btn" onclick="closeChartFilterModal()">×</button>
-      </div>
-      <div class="form-group">
-        <label>Ölçüm yeri</label>
-        <select id="cfYer">
-          <option value="all">Tümü</option>
-          <option value="hastane">H — Hastane</option>
-          <option value="glukometre">G — Glukometre</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Aç / Tok</label>
-        <select id="cfAcTok">
-          <option value="all">Tümü</option>
-          <option value="ac">Açlık</option>
-          <option value="tok">Tokluk</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Saat dilimi</label>
-        <select id="cfSaat">
-          <option value="all">Tümü</option>
-          <option value="sabah">Sabah (05–11)</option>
-          <option value="ogle">Öğle (11–15)</option>
-          <option value="ikindi">İkindi (15–18)</option>
-          <option value="aksam">Akşam (18–22)</option>
-          <option value="gece">Gece (22–05)</option>
-          <option value="sabah_sonrasi">Sabah sonrası (11+)</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Zamanlar</label>
-        <select id="cfDonem" onchange="onCfDonemChange()">
-          <option value="all">Tüm zamanlar</option>
-          <option value="7">Son 7 gün (haftalık)</option>
-          <option value="30">Son 30 gün (aylık)</option>
-          <option value="90">Son 90 gün (3 aylık)</option>
-          <option value="180">Son 6 ay</option>
-          <option value="365">Son 1 yıl</option>
-          <option value="2026">2026</option>
-          <option value="2025">2025</option>
-          <option value="2024">2024</option>
-          <option value="2023">2023 ve öncesi</option>
-          <option value="range">Tarih aralığı seç…</option>
-        </select>
-      </div>
-      <div id="cfDateRangeBox" style="display:none;">
-        <div class="form-row">
-          <div class="form-group">
-            <label>Başlangıç</label>
-            <input type="date" id="cfDateFrom">
-          </div>
-          <div class="form-group">
-            <label>Bitiş</label>
-            <input type="date" id="cfDateTo">
-          </div>
-        </div>
-      </div>
-      <div class="form-group">
-        <label>Gösterilecek veri</label>
-        <select id="cfVeri">
-          <option value="both">Glukoz + HbA1c</option>
-          <option value="glukoz">Sadece Glukoz</option>
-          <option value="hba1c">Sadece HbA1c</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Olay filtresi</label>
-        <select id="cfEventMode">
-          <option value="all">Tüm dönem (olay yok say)</option>
-          <option value="after">Seçilen olaydan sonra</option>
-          <option value="before">Seçilen olaydan önce</option>
-        </select>
-      </div>
-      <div class="form-group">
-        <label>Olay seç</label>
-        <select id="cfEventId">
-          <option value="">—</option>
-        </select>
-      </div>
-      <button type="button" class="btn btn-primary btn-block" onclick="applyChartFilters()">Filtrele</button>
-      <button type="button" class="btn btn-secondary btn-block" style="margin-top:8px" onclick="resetChartFilters()">Sıfırla</button>
-    </div>
-  </div>
-
-  <script>
-    const STORAGE_KEY = 'diyabetTakip_v2';
-    const DEFAULT_LIMITS = { glucose: 100, hba1c: 5.7, insulinMin: 2.6, insulinMax: 24.9, homaOk: 2, homaMild: 3 };
-
-    // Preloaded data (with yer field)
-    const initialMeasurements = [
-      { id: 1, date: '2019-01-22', time: '09:46', glucose: 99, hba1c: null, insulin: null, homa: null, kg: null, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 2, date: '2020-06-11', time: '09:27', glucose: 113, hba1c: null, insulin: null, homa: null, kg: null, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 3, date: '2021-11-19', time: '13:07', glucose: 125, hba1c: null, insulin: null, homa: null, kg: null, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 4, date: '2023-05-26', time: '15:08', glucose: 98, hba1c: null, insulin: null, homa: null, kg: null, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 5, date: '2023-11-24', time: '09:27', glucose: 134, hba1c: null, insulin: null, homa: null, kg: 89.2, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 6, date: '2023-11-30', time: '08:59', glucose: 137, hba1c: 5.5, insulin: 18.05, homa: 6.11, kg: 89.0, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 7, date: '2023-12-21', time: '09:20', glucose: 136, hba1c: 5.9, insulin: 12.08, homa: 4.06, kg: 88.5, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 8, date: '2024-01-15', time: '09:10', glucose: 132, hba1c: 5.7, insulin: null, homa: null, kg: 88.0, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 9, date: '2024-02-15', time: '09:00', glucose: 122, hba1c: 5.3, insulin: 9.65, homa: 2.91, kg: 87.2, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 10, date: '2024-03-27', time: '09:00', glucose: 138, hba1c: 5.5, insulin: null, homa: null, kg: 86.8, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 11, date: '2024-05-15', time: '09:00', glucose: 112, hba1c: 5.4, insulin: 9.18, homa: 2.54, kg: 86.0, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 12, date: '2024-07-13', time: '09:00', glucose: 121, hba1c: 5.0, insulin: null, homa: null, kg: 85.4, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 13, date: '2024-09-03', time: '09:00', glucose: 92, hba1c: 5.0, insulin: null, homa: null, kg: 84.9, yer: 'hastane', actok: 'ac', note: '' },
-      // Sadece kilo örnekleri (glukoz yok)
-      { id: 101, date: '2024-10-01', time: '07:30', glucose: null, hba1c: null, insulin: null, homa: null, kg: 84.5, yer: null, actok: null, note: 'Sadece tartı' },
-      { id: 102, date: '2024-11-15', time: '07:30', glucose: null, hba1c: null, insulin: null, homa: null, kg: 84.0, yer: null, actok: null, note: 'Sadece tartı' },
-      { id: 14, date: '2025-02-26', time: '09:00', glucose: 117, hba1c: 5.2, insulin: null, homa: null, kg: 83.6, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 103, date: '2025-04-10', time: '07:45', glucose: null, hba1c: null, insulin: null, homa: null, kg: 83.2, yer: null, actok: null, note: 'Sadece tartı' },
-      { id: 15, date: '2025-09-19', time: '09:00', glucose: 128, hba1c: 5.8, insulin: 14.5, homa: 4.58, kg: 84.1, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 104, date: '2025-10-05', time: '08:00', glucose: null, hba1c: null, insulin: null, homa: null, kg: 83.8, yer: null, actok: null, note: 'Sadece tartı' },
-      { id: 16, date: '2025-12-26', time: '08:40', glucose: 118, hba1c: 5.3, insulin: null, homa: null, kg: 83.5, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 17, date: '2026-03-10', time: '08:30', glucose: 130, hba1c: 5.9, insulin: 16.3, homa: 5.23, kg: 84.0, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 105, date: '2026-06-01', time: '07:30', glucose: null, hba1c: null, insulin: null, homa: null, kg: 83.0, yer: null, actok: null, note: 'Sadece tartı' },
-      { id: 18, date: '2026-08-14', time: '13:54', glucose: 78, hba1c: 5.9, insulin: null, homa: null, kg: 82.7, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 106, date: '2026-09-20', time: '07:30', glucose: null, hba1c: null, insulin: null, homa: null, kg: 82.4, yer: null, actok: null, note: 'Sadece tartı' },
-      { id: 19, date: '2026-10-21', time: '09:20', glucose: 146, hba1c: 5.9, insulin: null, homa: null, kg: 82.8, yer: 'hastane', actok: 'ac', note: '' },
-      { id: 107, date: '2026-10-28', time: '07:15', glucose: null, hba1c: null, insulin: null, homa: null, kg: 82.5, yer: null, actok: null, note: 'Sadece tartı' }
-    ];
-
-    const initialEvents = [
-      { id: 1, date: '2024-09-10', title: 'Spora başladım' },
-      { id: 2, date: '2025-03-01', title: 'Diyet düzenlemesi' }
-    ];
-
-    const initialMeds = [
-      { id: 1, name: 'Diaformin', dose: '850 mg', start: '2023-12-25', end: null, type: 'diyabet' },
-      { id: 2, name: 'Glifor', dose: '1000 mg', start: '2024-03-27', end: null, type: 'diyabet' },
-      { id: 3, name: 'Glifex', dose: '15 mg', start: '2024-08-05', end: '2025-02-26', type: 'diyabet' },
-      { id: 4, name: 'Vasoxen Plus', dose: '5/12,5 mg', start: '2025-10-15', end: null, type: 'tansiyon' },
-      { id: 5, name: 'Ecopirin Pro', dose: '81 mg', start: '2025-11-20', end: null, type: 'diger' }
-    ];
-
-    const medProspectus = {
-      'Diaformin': {
-        etken: 'Metformin HCl 850 mg',
-        grup: 'Biguanid – Oral antidiyabetik',
-        neIcin: 'Tip 2 diyabet tedavisinde, özellikle fazla kilolu hastalarda kan şekeri kontrolü. Karaciğerde glukoz üretimini azaltır, periferik insülin duyarlılığını artırır, bağırsaktan glukoz emilimini geciktirir.',
-        not: 'Genellikle yemeklerle birlikte alınır. Laktik asidoz riski nedeniyle böbrek fonksiyonu (GFR) önemlidir. Mide-bağırsak yan etkileri başlangıçta sık görülür.'
-      },
-      'Glifor': {
-        etken: 'Metformin HCl 1000 mg',
-        grup: 'Biguanid – Oral antidiyabetik',
-        neIcin: 'Tip 2 diyabet ve prediyabet riski yüksek kişilerde kullanılır. Diaformin ile aynı etken madde (metformin). Karaciğer glukoz üretimini baskılar.',
-        not: 'Doz kademeli artırılabilir (maksimum genellikle 2000-3000 mg/gün). Yemeklerle alınması önerilir.'
-      },
-      'Glifex': {
-        etken: 'Pioglitazon 15 mg (Glifix ile aynı grup)',
-        grup: 'Tiazolidinedion (TZD) – Oral antidiyabetik',
-        neIcin: 'İnsülin direncini azaltarak vücudun kendi insülinini daha iyi kullanmasını sağlar. Diğer oral ilaçlarla kontrol sağlanamadığında eklenir.',
-        not: '3-6 ay sonra HbA1c yanıtı değerlendirilir. Uzun süreli kullanımda kalp yetmezliği, ödem, kemik kırığı riski nedeniyle doktor takibi şarttır.'
-      },
-      'Vasoxen Plus': {
-        etken: 'Nebivolol 5 mg + Hidroklorotiyazid 12,5 mg',
-        grup: 'Selektif beta-blokör + Tiyazid diüretik',
-        neIcin: 'Esansiyel hipertansiyon tedavisi. Nebivolol kalp hızını düşürür ve damar genişletici etki gösterir; hidroklorotiyazid sıvı fazlasını azaltır.',
-        not: 'Günün aynı saatinde alınması önerilir. Şiddetli böbrek yetmezliğinde kullanılmamalıdır. Ani kesilmemelidir.'
-      },
-      'Ecopirin Pro': {
-        etken: 'Asetilsalisilik asit (Aspirin) 81 mg',
-        grup: 'Trombosit agregasyon inhibitörü (antiagregan)',
-        neIcin: 'Kalp-damar olaylarını (kalp krizi, inme) önlemek için düşük doz aspirin. Trombositlerin kümeleşmesini engeller.',
-        not: 'Enterik kaplıdır (mideyi korur). Kanama riski olanlarda, cerrahi öncesi ve bazı ilaçlarla birlikte dikkatli kullanılmalıdır.'
-      }
-    };
-
-    let state = {
-      measurements: [],
-      meds: [],
-      events: [],
-      limits: { ...DEFAULT_LIMITS },
-      theme: 'light',
-      userName: ''
-    };
-
-    let chart = null;
-    let chartG = null, chartH = null, chartKg = null;
-    let editingId = null;
-    let kgChartOn = false;
-
-    // ========== HELPERS ==========
-    function calcHoma(glucose, insulin) {
-      if (!glucose || !insulin || glucose <= 0 || insulin <= 0) return null;
-      return Math.round((glucose * insulin / 405) * 100) / 100;
-    }
-
-    function formatDateTR(iso) {
-      if (!iso) return '—';
-      const [y, m, d] = iso.split('-');
-      return `${d}.${m}.${String(y).slice(-2)}`;
-    }
-
-    function parseNum(v) {
-      if (v === null || v === undefined || v === '') return null;
-      return parseFloat(String(v).replace(',', '.'));
-    }
-
-    /** Görüntüde ondalık ayırıcı: virgül */
-    function formatDec(n, digits) {
-      if (n == null || n === '' || isNaN(Number(n))) return '—';
-      const num = Number(n);
-      if (digits == null) {
-        if (Number.isInteger(num)) return String(num);
-        return String(num).replace('.', ',');
-      }
-      return num.toFixed(digits).replace('.', ',');
-    }
-
-    function homaColor(h) {
-      if (h == null) return 'var(--text-muted)';
-      const ok = state.limits.homaOk ?? 2;
-      const mild = state.limits.homaMild ?? 3;
-      if (h < ok) return 'var(--success)';
-      if (h < mild) return '#ca8a04';
-      return 'var(--danger)';
-    }
-
-    function homaBadge(h) {
-      // Eski kullanım yerleri için boş bırak (sadece renkli sayı gösterilecek)
-      return '';
-    }
-
-    function formatHoma(h) {
-      if (h == null) return '—';
-      return `<span class="homa-val" style="color:${homaColor(h)};font-weight:700;cursor:pointer;white-space:nowrap" onclick="showHomaInfo(${h})" title="Sınır bilgisi">${formatDec(h, 2)}</span>`;
-    }
-
-    function showHomaInfo(h) {
-      const ok = state.limits.homaOk ?? 2;
-      const mild = state.limits.homaMild ?? 3;
-      const msg = 'HOMA-IR sınırları:\n• <' + formatDec(ok, 1) + ' → Normal\n• ' + formatDec(ok, 1) + '–' + formatDec(mild - 0.1, 1) + ' → Hafif direnç\n• ≥' + formatDec(mild, 1) + ' → Belirgin direnç\n\nBu değer: ' + formatDec(h, 2) +
-        (h < ok ? ' (normal)' : h < mild ? ' (hafif direnç)' : ' (belirgin direnç)');
-      document.getElementById('notePopupBody').textContent = msg;
-      document.getElementById('notePopupModal').querySelector('h3').textContent = 'HOMA-IR';
-      document.getElementById('notePopupModal').classList.add('open');
-    }
-
-    function yerBadge(yer) {
-      if (!yer) return '—';
-      if (yer === 'glukometre' || yer === 'ev') return '<span class="badge badge-g" title="Glukometre">G</span>';
-      if (yer === 'hastane' || yer === 'laboratuvar') return '<span class="badge badge-h" title="Hastane">H</span>';
-      return '—';
-    }
-
-    /** G yuvarlak yeşil · H köşeli mavi · K kapsül mor */
-    function yerOrTypeBadge(m) {
-      if (m.glucose == null && m.kg != null) {
-        return '<span class="badge badge-k" title="Kilo ölçümü">K</span>';
-      }
-      return yerBadge(m.yer);
-    }
-
-    function acTokBadge(actok) {
-      if (!actok) return '—';
-      if (actok === 'tok') return '<span class="badge badge-warn">Tok</span>';
-      if (actok === 'ac') return '<span class="badge badge-ok">Aç</span>';
-      return '—';
-    }
-
-    function glucoseClass(g) {
-      if (g == null) return '';
-      if (g < state.limits.glucose) return 'good';
-      if (g < 126) return 'warning';
-      return 'danger';
-    }
-
-    function hba1cClass(h) {
-      if (h == null) return '';
-      if (h < state.limits.hba1c) return 'good';
-      if (h < 6.5) return 'warning';
-      return 'danger';
-    }
-
-    function hba1cColor(h) {
-      if (h == null) return 'var(--text-muted)';
-      if (h < state.limits.hba1c) return 'var(--success)';
-      return 'var(--danger)';
-    }
-
-    // HbA1c → tahmini ortalama glukoz (eAG)  ADAG formülü
-    // eAG (mg/dL) = (28.7 × HbA1c) − 46.7
-    function hba1cToEag(hba1c) {
-      if (hba1c == null || hba1c <= 0) return null;
-      return Math.round((28.7 * hba1c) - 46.7);
-    }
-
-    function formatHba1c(h) {
-      if (h == null) return '—';
-      const eag = hba1cToEag(h);
-      const col = hba1cColor(h);
-      if (eag != null) {
-        return `<span style="color:${col};font-weight:700;white-space:nowrap">${formatDec(h, 1)}<span style="font-size:0.72em;font-weight:500;opacity:0.9;margin-left:2px">(${eag})</span></span>`;
-      }
-      return `<span style="color:${col};font-weight:700;white-space:nowrap">${formatDec(h, 1)}</span>`;
-    }
-
-    function calc3MonthAvg() {
-      const now = new Date();
-      const threeMonthsAgo = new Date(now);
-      threeMonthsAgo.setMonth(threeMonthsAgo.getMonth() - 3);
-      const recent = state.measurements.filter(m => {
-        const d = new Date(m.date);
-        return d >= threeMonthsAgo && m.glucose != null;
-      });
-      if (recent.length === 0) return null;
-      const sum = recent.reduce((a, m) => a + m.glucose, 0);
-      return Math.round((sum / recent.length) * 10) / 10;
-    }
-
-    // ========== STORAGE ==========
-    function updateHeaderTitle() {
-      const name = (state.userName || '').trim();
-      const titleEl = document.getElementById('appTitle');
-      if (name) {
-        titleEl.textContent = 'Diyabet Takip (' + name + ')';
-        document.title = 'Diyabet Takip (' + name + ')';
-      } else {
-        titleEl.textContent = 'Diyabet Takip';
-        document.title = 'Diyabet Takip';
-      }
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          state = JSON.parse(raw);
-          if (!state.limits) state.limits = { ...DEFAULT_LIMITS };
-          if (!state.theme) state.theme = 'light';
-          if (state.userName == null) state.userName = '';
-          if (!state.events) state.events = [];
-          if (!state.limits.insulinMin) state.limits.insulinMin = DEFAULT_LIMITS.insulinMin;
-          if (!state.limits.insulinMax) state.limits.insulinMax = DEFAULT_LIMITS.insulinMax;
-          if (state.limits.homaOk == null) state.limits.homaOk = DEFAULT_LIMITS.homaOk;
-          if (state.limits.homaMild == null) state.limits.homaMild = DEFAULT_LIMITS.homaMild;
-          state.measurements.forEach(m => {
-            if (m.kg == null) m.kg = null;
-            // Sadece şeker ölçümlerinde yer/actok varsayılanı (kilo-only'ye dokunma)
-            const kgOnly = m.glucose == null && m.kg != null;
-            if (kgOnly) {
-              if (m.yer === 'hastane' || m.yer === 'glukometre' || m.yer === 'laboratuvar' || m.yer === 'ev') {
-                // eski hatalı doldurulmuş kilo kayıtlarını temizle
-                if (!m.note || String(m.note).includes('tartı') || String(m.note).toLowerCase().includes('kilo')) {
-                  /* bilinçli temizleme yok — sadece null olanları null bırak */
-                }
-              }
-              return;
-            }
-            if (m.yer === 'laboratuvar') m.yer = 'hastane';
-            if (m.yer === 'ev') m.yer = 'glukometre';
-            if (!m.yer) m.yer = 'hastane';
-            if (!m.actok) m.actok = 'ac';
-          });
-        } else {
-          // Try migrate from v1
-          const old = localStorage.getItem('diyabetTakip_v1');
-          if (old) {
-            const oldState = JSON.parse(old);
-            state.measurements = (oldState.measurements || []).map(m => {
-              let yer = m.yer || 'hastane';
-              if (yer === 'laboratuvar') yer = 'hastane';
-              if (yer === 'ev') yer = 'glukometre';
-              return { ...m, yer, actok: m.actok || 'ac' };
-            });
-            state.meds = oldState.meds || initialMeds;
-            state.limits = oldState.limits || { ...DEFAULT_LIMITS };
-            state.userName = oldState.userName || '';
-            saveState();
-          } else {
-            state.measurements = JSON.parse(JSON.stringify(initialMeasurements));
-            state.meds = JSON.parse(JSON.stringify(initialMeds));
-            state.events = JSON.parse(JSON.stringify(initialEvents));
-            saveState();
-          }
-        }
-      } catch (e) {
-        state.measurements = JSON.parse(JSON.stringify(initialMeasurements));
-        state.meds = JSON.parse(JSON.stringify(initialMeds));
-        state.events = JSON.parse(JSON.stringify(initialEvents));
-      }
-      applyTheme(state.theme);
-      updateHeaderTitle();
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    function saveUserName() {
-      state.userName = document.getElementById('setUserName').value.trim();
-      saveState();
-      updateHeaderTitle();
-      alert(state.userName ? ('İsim kaydedildi: ' + state.userName) : 'İsim temizlendi.');
-    }
-
-    // ========== THEME ==========
-    function applyTheme(theme) {
-      state.theme = theme;
-      document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
-      document.getElementById('themeToggle').textContent = theme === 'dark' ? '☀️' : '🌙';
-      saveState();
-      if (document.getElementById('dashboard').classList.contains('active')) renderDashboard();
-    }
-
-    document.getElementById('themeToggle').addEventListener('click', () => {
-      applyTheme(state.theme === 'dark' ? 'light' : 'dark');
-    });
-
-    // ========== UI ==========
-    function showSection(name) {
-      document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-      document.getElementById(name).classList.add('active');
-      document.querySelectorAll('.nav-btn, .footer-nav button').forEach(b => {
-        b.classList.toggle('active', b.dataset.section === name);
-      });
-      if (name === 'dashboard') renderDashboard();
-      if (name === 'measurements') renderTable();
-      if (name === 'meds') { renderMeds(); renderMedInfo(); }
-      if (name === 'info') {
-        document.getElementById('setGlucoseLimit').value = state.limits.glucose;
-        document.getElementById('setHba1cLimit').value = state.limits.hba1c;
-        document.getElementById('setInsulinMin').value = state.limits.insulinMin ?? DEFAULT_LIMITS.insulinMin;
-        document.getElementById('setInsulinMax').value = state.limits.insulinMax ?? DEFAULT_LIMITS.insulinMax;
-        document.getElementById('setHomaOk').value = state.limits.homaOk ?? DEFAULT_LIMITS.homaOk;
-        document.getElementById('setHomaMild').value = state.limits.homaMild ?? DEFAULT_LIMITS.homaMild;
-        document.getElementById('setUserName').value = state.userName || '';
-      }
-      if (name === 'add' && !editingId) {
-        showAddChooser();
-      }
-    }
-
-    function showAddChooser() {
-      editingId = null;
-      document.getElementById('addChooser').style.display = 'block';
-      document.getElementById('addGlucoseCard').style.display = 'none';
-      document.getElementById('addKgCard').style.display = 'none';
-    }
-
-    function openAddType(type) {
-      const now = new Date();
-      if (type === 'event') {
-        openEventModal();
-        return;
-      }
-      document.getElementById('addChooser').style.display = 'none';
-      if (type === 'glucose') {
-        document.getElementById('addGlucoseCard').style.display = 'block';
-        document.getElementById('addKgCard').style.display = 'none';
-        document.getElementById('measForm').reset();
-        document.getElementById('mDate').value = now.toISOString().slice(0, 10);
-        document.getElementById('mTime').value = now.toTimeString().slice(0, 5);
-        document.getElementById('mYer').value = 'glukometre';
-        document.getElementById('mAcTok').value = 'ac';
-        document.getElementById('homaPreview').textContent = '—';
-        document.getElementById('addTitle').textContent = editingId ? '✏️ Şeker ölçümü düzenle' : '🩸 Şeker ölçümü';
-      } else if (type === 'kg') {
-        document.getElementById('addGlucoseCard').style.display = 'none';
-        document.getElementById('addKgCard').style.display = 'block';
-        document.getElementById('kgForm').reset();
-        document.getElementById('kDate').value = now.toISOString().slice(0, 10);
-        document.getElementById('kTime').value = now.toTimeString().slice(0, 5);
-        document.getElementById('addKgTitle').textContent = editingId ? '✏️ Kilo düzenle' : '⚖️ Kilo ölçümü';
-      }
-    }
-
-    document.querySelectorAll('.nav-btn, .footer-nav button').forEach(btn => {
-      btn.addEventListener('click', () => showSection(btn.dataset.section));
-    });
-
-    function getHourFromTime(time) {
-      if (!time) return null;
-      const m = String(time).match(/^(\d{1,2})/);
-      return m ? parseInt(m[1], 10) : null;
-    }
-
-    function matchSaatDilimi(time, dilim) {
-      if (dilim === 'all') return true;
-      const h = getHourFromTime(time);
-      if (h == null) return dilim === 'all'; // saati olmayanlar sadece "tümü"nde
-      if (dilim === 'sabah') return h >= 5 && h < 11;
-      if (dilim === 'ogle') return h >= 11 && h < 15;
-      if (dilim === 'ikindi') return h >= 15 && h < 18;
-      if (dilim === 'aksam') return h >= 18 && h < 22;
-      if (dilim === 'gece') return h >= 22 || h < 5;
-      if (dilim === 'sabah_sonrasi') return h >= 11;
-      return true;
-    }
-
-    function matchDonem(dateStr, donem) {
-      if (donem === 'all') return true;
-      const d = new Date(dateStr);
-      if (isNaN(d)) return false;
-      const now = new Date();
-      const daysMap = { '7': 7, '30': 30, '90': 90, '180': 180, '365': 365 };
-      if (daysMap[donem]) {
-        const from = new Date(now); from.setDate(from.getDate() - daysMap[donem]);
-        return d >= from;
-      }
-      if (donem === '2026') return d.getFullYear() === 2026;
-      if (donem === '2025') return d.getFullYear() === 2025;
-      if (donem === '2024') return d.getFullYear() === 2024;
-      if (donem === '2023') return d.getFullYear() <= 2023;
-      return true;
-    }
-
-    let chartFilters = { yer: 'all', actok: 'all', saat: 'all', donem: 'all', veri: 'both', dateFrom: '', dateTo: '', eventMode: 'all', eventId: '' };
-    let splitChartsOn = false;
-
-    function getChartFiltered() {
-      const { yer, actok, saat, donem, dateFrom, dateTo, eventMode, eventId } = chartFilters;
-      let eventDate = null;
-      if (eventId && eventMode && eventMode !== 'all') {
-        const ev = (state.events || []).find(e => String(e.id) === String(eventId));
-        if (ev) eventDate = ev.date;
-      }
-      return [...state.measurements]
-        .filter(m => {
-          let y = m.yer || 'hastane';
-          if (y === 'laboratuvar') y = 'hastane';
-          if (y === 'ev') y = 'glukometre';
-          if (yer !== 'all' && y !== yer) return false;
-          if (actok !== 'all' && (m.actok || 'ac') !== actok) return false;
-          if (!matchSaatDilimi(m.time, saat)) return false;
-          if (dateFrom || dateTo) {
-            if (dateFrom && m.date < dateFrom) return false;
-            if (dateTo && m.date > dateTo) return false;
-          } else if (!matchDonem(m.date, donem)) {
-            return false;
-          }
-          if (eventDate) {
-            if (eventMode === 'after' && m.date < eventDate) return false;
-            if (eventMode === 'before' && m.date > eventDate) return false;
-          }
-          return true;
-        })
-        .sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
-    }
-
-    function setChartQuickDays(days) {
-      chartFilters.donem = String(days);
-      chartFilters.dateFrom = '';
-      chartFilters.dateTo = '';
-      document.querySelectorAll('.chart-quick').forEach(b => {
-        b.style.outline = (b.dataset.days === String(days)) ? '2px solid var(--primary)' : 'none';
-      });
-      renderChart();
-    }
-
-    function onCfDonemChange() {
-      const v = document.getElementById('cfDonem').value;
-      document.getElementById('cfDateRangeBox').style.display = (v === 'range') ? 'block' : 'none';
-    }
-
-    function openChartFilterModal() {
-      document.getElementById('cfYer').value = chartFilters.yer;
-      document.getElementById('cfAcTok').value = chartFilters.actok;
-      document.getElementById('cfSaat').value = chartFilters.saat;
-      const hasRange = !!(chartFilters.dateFrom || chartFilters.dateTo);
-      document.getElementById('cfDonem').value = hasRange ? 'range' : chartFilters.donem;
-      document.getElementById('cfVeri').value = chartFilters.veri;
-      document.getElementById('cfDateFrom').value = chartFilters.dateFrom || '';
-      document.getElementById('cfDateTo').value = chartFilters.dateTo || '';
-      document.getElementById('cfEventMode').value = chartFilters.eventMode || 'all';
-      const sel = document.getElementById('cfEventId');
-      sel.innerHTML = '<option value="">—</option>' + (state.events || [])
-        .slice().sort((a,b) => b.date.localeCompare(a.date))
-        .map(e => `<option value="${e.id}">${formatDateTR(e.date)} — ${escapeHtml(e.title)}</option>`).join('');
-      sel.value = chartFilters.eventId || '';
-      onCfDonemChange();
-      document.getElementById('chartFilterModal').classList.add('open');
-    }
-    function closeChartFilterModal() {
-      document.getElementById('chartFilterModal').classList.remove('open');
-    }
-    function applyChartFilters() {
-      const donemSel = document.getElementById('cfDonem').value;
-      let dateFrom = '', dateTo = '', donem = donemSel;
-      if (donemSel === 'range') {
-        dateFrom = document.getElementById('cfDateFrom').value || '';
-        dateTo = document.getElementById('cfDateTo').value || '';
-        donem = 'all';
-      }
-      chartFilters = {
-        yer: document.getElementById('cfYer').value,
-        actok: document.getElementById('cfAcTok').value,
-        saat: document.getElementById('cfSaat').value,
-        donem,
-        veri: document.getElementById('cfVeri').value,
-        dateFrom,
-        dateTo,
-        eventMode: document.getElementById('cfEventMode').value,
-        eventId: document.getElementById('cfEventId').value
-      };
-      document.querySelectorAll('.chart-quick').forEach(b => { b.style.outline = 'none'; });
-      closeChartFilterModal();
-      renderChart();
-    }
-    function resetChartFilters() {
-      chartFilters = { yer: 'all', actok: 'all', saat: 'all', donem: 'all', veri: 'both', dateFrom: '', dateTo: '', eventMode: 'all', eventId: '' };
-      ['cfYer','cfAcTok','cfSaat','cfDonem'].forEach(id => { const el = document.getElementById(id); if (el) el.value = 'all'; });
-      const v = document.getElementById('cfVeri'); if (v) v.value = 'both';
-      document.getElementById('cfDateFrom').value = '';
-      document.getElementById('cfDateTo').value = '';
-      onCfDonemChange();
-      document.querySelectorAll('.chart-quick').forEach(b => { b.style.outline = 'none'; });
-      closeChartFilterModal();
-      renderChart();
-    }
-
-    function toggleSplitCharts() {
-      splitChartsOn = !splitChartsOn;
-      const box = document.getElementById('splitCharts');
-      const btn = document.getElementById('btnSplitCharts');
-      box.style.display = splitChartsOn ? 'block' : 'none';
-      btn.textContent = splitChartsOn ? 'Ayrı grafikleri gizle' : 'Grafikleri ayır';
-      renderChart();
-    }
-
-    function toggleKgChart() {
-      kgChartOn = !kgChartOn;
-      const box = document.getElementById('kgChartBox');
-      const btn = document.getElementById('btnKgChart');
-      box.style.display = kgChartOn ? 'block' : 'none';
-      btn.textContent = kgChartOn ? 'Kilo grafiğini gizle' : 'Kilo grafiği';
-      renderChart();
-    }
-
-    function makeEventLinePlugin(labels) {
-      return {
-        id: 'eventLines',
-        afterDraw(chart) {
-          const evs = state.events || [];
-          if (!evs.length || !labels.length) return;
-          const { ctx, chartArea, scales } = chart;
-          const xScale = scales.x;
-          if (!xScale) return;
-          evs.forEach(ev => {
-            let idx = labels.indexOf(ev.date);
-            if (idx < 0) {
-              for (let i = 0; i < labels.length - 1; i++) {
-                if (labels[i] <= ev.date && labels[i + 1] >= ev.date) { idx = i; break; }
-              }
-            }
-            if (idx < 0) return;
-            const x = xScale.getPixelForValue(idx);
-            if (x < chartArea.left || x > chartArea.right) return;
-            ctx.save();
-            // dik kesik çizgi (kutunun altından başlar, veriyi daha az keser)
-            const title = String(ev.title || '').slice(0, 20);
-            ctx.font = 'bold 9px -apple-system, sans-serif';
-            const tw = ctx.measureText(title).width;
-            const padX = 5, boxH = 15;
-            const boxW = tw + padX * 2;
-            let bx = x - boxW / 2;
-            if (bx < chartArea.left) bx = chartArea.left + 1;
-            if (bx + boxW > chartArea.right) bx = chartArea.right - boxW - 1;
-            // en tepede (skalanın üst kenarı)
-            const by = chartArea.top + 1;
-            ctx.beginPath();
-            ctx.setLineDash([4, 3]);
-            ctx.strokeStyle = 'rgba(124,58,237,0.55)';
-            ctx.lineWidth = 1.2;
-            ctx.moveTo(x, by + boxH + 1);
-            ctx.lineTo(x, chartArea.bottom);
-            ctx.stroke();
-            // tepede ince kutu
-            ctx.setLineDash([]);
-            ctx.fillStyle = 'rgba(124,58,237,0.92)';
-            ctx.strokeStyle = '#5b21b6';
-            ctx.lineWidth = 1;
-            const r = 3;
-            ctx.beginPath();
-            ctx.moveTo(bx + r, by);
-            ctx.lineTo(bx + boxW - r, by);
-            ctx.quadraticCurveTo(bx + boxW, by, bx + boxW, by + r);
-            ctx.lineTo(bx + boxW, by + boxH - r);
-            ctx.quadraticCurveTo(bx + boxW, by + boxH, bx + boxW - r, by + boxH);
-            ctx.lineTo(bx + r, by + boxH);
-            ctx.quadraticCurveTo(bx, by + boxH, bx, by + boxH - r);
-            ctx.lineTo(bx, by + r);
-            ctx.quadraticCurveTo(bx, by, bx + r, by);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#fff';
-            ctx.textBaseline = 'middle';
-            ctx.fillText(title, bx + padX, by + boxH / 2);
-            ctx.restore();
-          });
-        }
-      };
-    }
-
-    function wrapNote(note, maxLen) {
-      if (!note) return [];
-      const words = String(note).split(/\s+/);
-      const lines = [];
-      let cur = '';
-      words.forEach(w => {
-        if ((cur + ' ' + w).trim().length > maxLen) {
-          if (cur) lines.push(cur);
-          cur = w;
-        } else cur = (cur + ' ' + w).trim();
-      });
-      if (cur) lines.push(cur);
-      return lines;
-    }
-
-    function renderChart() {
-      const filtered = getChartFiltered();
-      const veri = chartFilters.veri || 'both';
-      const info = document.getElementById('chartFilterInfo');
-      if (info) {
-        info.textContent = `Grafikte ${filtered.length} ölçüm gösteriliyor (toplam ${state.measurements.length})`;
-      }
-
-      const labels = filtered.map(m => m.date);
-      const glucoseData = filtered.map(m => m.glucose);
-      const hbaData = filtered.map(m => m.hba1c);
-      const kgData = filtered.map(m => m.kg);
-      const glucoseLimit = state.limits.glucose;
-      const hbaLimit = state.limits.hba1c;
-
-      const datasets = [];
-      if (veri === 'both' || veri === 'glukoz') {
-        datasets.push({
-          label: 'Glukoz',
-          data: glucoseData,
-          borderColor: '#16a34a',
-          backgroundColor: 'rgba(22,163,74,0.12)',
-          tension: 0.3,
-          pointRadius: 4,
-          pointBackgroundColor: '#16a34a',
-          pointBorderColor: '#15803d',
-          yAxisID: 'y1',
-          spanGaps: true,
-          fill: false
-        });
-        datasets.push({
-          label: 'Glukoz Sınır',
-          data: labels.map(() => glucoseLimit),
-          borderColor: '#4ade80',
-          borderDash: [4, 4],
-          borderWidth: 1.5,
-          pointRadius: 0,
-          yAxisID: 'y1',
-          fill: false
-        });
-      }
-      if (veri === 'both' || veri === 'hba1c') {
-        datasets.push({
-          label: 'HbA1c',
-          data: hbaData,
-          borderColor: '#eab308',
-          backgroundColor: 'rgba(234,179,8,0.12)',
-          borderDash: [5, 5],
-          tension: 0.3,
-          pointRadius: 3,
-          pointBackgroundColor: '#eab308',
-          pointBorderColor: '#ca8a04',
-          yAxisID: 'y',
-          spanGaps: true,
-          fill: false
-        });
-        datasets.push({
-          label: 'HbA1c Sınır',
-          data: labels.map(() => hbaLimit),
-          borderColor: '#facc15',
-          borderDash: [4, 4],
-          borderWidth: 1.5,
-          pointRadius: 0,
-          yAxisID: 'y',
-          fill: false
-        });
-      }
-
-      const ctx = document.getElementById('mainChart').getContext('2d');
-      if (chart) chart.destroy();
-      chart = new Chart(ctx, {
-        type: 'line',
-        data: { labels, datasets },
-        plugins: [makeEventLinePlugin(labels)],
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          interaction: { mode: 'index', intersect: false },
-          plugins: {
-            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } },
-            tooltip: {
-              filter: (item) => !String(item.dataset.label || '').includes('Sınır'),
-              callbacks: {
-                title: (items) => formatDateTR(items[0].label),
-                afterBody: (items) => {
-                  const i = items[0].dataIndex;
-                  const m = filtered[i];
-                  if (!m) return '';
-                  const yer = (m.yer === 'glukometre' || m.yer === 'ev') ? 'G' : 'H';
-                  const at = (m.actok === 'tok') ? 'Tok' : 'Aç';
-                  const lines = [`${yer} • ${at}`];
-                  if (m.kg != null) lines.push('Kilo: ' + m.kg + ' kg');
-                  wrapNote(m.note, 28).forEach(l => lines.push(l));
-                  return lines;
-                }
-              }
-            }
-          },
-          scales: {
-            x: {
-              ticks: {
-                maxRotation: 45,
-                callback: function(val) {
-                  return formatDateTR(this.getLabelForValue(val));
-                },
-                font: { size: 9 },
-                color: '#64748b'
-              },
-              grid: { color: 'rgba(100,116,139,0.12)' }
-            },
-            y: {
-              type: 'linear',
-              position: 'left',
-              display: veri !== 'glukoz',
-              title: { display: false },
-              min: 4,
-              max: 8,
-              ticks: {
-                color: '#ca8a04',
-                font: { weight: '600' }
-              },
-              grid: { color: 'rgba(202,138,4,0.12)' }
-            },
-            y1: {
-              type: 'linear',
-              position: 'right',
-              display: veri !== 'hba1c',
-              title: { display: false },
-              min: 60,
-              suggestedMax: 160,
-              ticks: {
-                color: '#16a34a',
-                font: { weight: '600' }
-              },
-              grid: { drawOnChartArea: false }
-            }
-          }
-        }
-      });
-
-      // Ayrı grafikler
-      if (chartG) { chartG.destroy(); chartG = null; }
-      if (chartH) { chartH.destroy(); chartH = null; }
-      if (chartKg) { chartKg.destroy(); chartKg = null; }
-      if (splitChartsOn) {
-        const tipOpts = {
-          filter: (item) => !String(item.dataset.label || '').includes('Sınır'),
-          callbacks: {
-            title: (items) => formatDateTR(items[0].label),
-            afterBody: (items) => {
-              const m = filtered[items[0].dataIndex];
-              if (!m) return '';
-              const lines = [];
-              if (m.note) lines.push('Açıklama: ' + m.note);
-              return lines;
-            }
-          }
-        };
-        const gCtx = document.getElementById('chartGlukoz').getContext('2d');
-        chartG = new Chart(gCtx, {
-          type: 'line',
-          data: {
-            labels,
-            datasets: [
-              { label: 'Glukoz', data: glucoseData, borderColor: '#16a34a', pointBackgroundColor: '#16a34a', tension: 0.3, pointRadius: 3, spanGaps: true, fill: false },
-              { label: 'Glukoz Sınır', data: labels.map(() => glucoseLimit), borderColor: '#4ade80', borderDash: [4,4], pointRadius: 0, fill: false }
-            ]
-          },
-          plugins: [makeEventLinePlugin(labels)],
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false }, tooltip: tipOpts },
-            scales: {
-              x: { ticks: { maxRotation: 45, callback: function(v){ return formatDateTR(this.getLabelForValue(v)); }, font: { size: 9 }, color: '#16a34a' } },
-              y: { min: 60, suggestedMax: 160, ticks: { color: '#16a34a' }, title: { display: false }, grid: { color: 'rgba(22,163,74,0.15)' } }
-            }
-          }
-        });
-        const hCtx = document.getElementById('chartHba1c').getContext('2d');
-        chartH = new Chart(hCtx, {
-          type: 'line',
-          data: {
-            labels,
-            datasets: [
-              { label: 'HbA1c', data: hbaData, borderColor: '#eab308', pointBackgroundColor: '#eab308', tension: 0.3, pointRadius: 3, borderDash: [5,5], spanGaps: true, fill: false },
-              { label: 'HbA1c Sınır', data: labels.map(() => hbaLimit), borderColor: '#facc15', borderDash: [4,4], pointRadius: 0, fill: false }
-            ]
-          },
-          plugins: [makeEventLinePlugin(labels)],
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { display: false }, tooltip: tipOpts },
-            scales: {
-              x: { ticks: { maxRotation: 45, callback: function(v){ return formatDateTR(this.getLabelForValue(v)); }, font: { size: 9 }, color: '#ca8a04' } },
-              y: { min: 4, max: 8, ticks: { color: '#ca8a04' }, title: { display: false }, grid: { color: 'rgba(202,138,4,0.12)' } }
-            }
-          }
-        });
-      }
-      if (kgChartOn) {
-        const showKg = document.getElementById('kgShowKg')?.checked !== false;
-        const showG = !!document.getElementById('kgShowG')?.checked;
-        const showH = !!document.getElementById('kgShowH')?.checked;
-        const base = getChartFiltered().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
-        // Seçilen serilerden en az bir değeri olan tarihler
-        const rows = base.filter(m =>
-          (showKg && m.kg != null) || (showG && m.glucose != null) || (showH && m.hba1c != null)
-        );
-        const kgLabels = rows.map(m => m.date);
-        const datasets = [];
-        const scales = {
-          x: { ticks: { maxRotation: 45, callback: function(v){ return formatDateTR(this.getLabelForValue(v)); }, font: { size: 9 } } }
-        };
-        if (showKg) {
-          datasets.push({
-            label: 'Kilo', data: rows.map(m => m.kg),
-            borderColor: '#6366f1', pointBackgroundColor: '#6366f1', tension: 0.3, pointRadius: 3, yAxisID: 'yKg', spanGaps: true, fill: false
-          });
-          scales.yKg = { type: 'linear', position: 'left', ticks: { color: '#6366f1' }, grid: { color: 'rgba(99,102,241,0.1)' } };
-        }
-        if (showG) {
-          datasets.push({
-            label: 'Glukoz', data: rows.map(m => m.glucose),
-            borderColor: '#16a34a', pointBackgroundColor: '#16a34a', tension: 0.3, pointRadius: 3, yAxisID: 'yG', spanGaps: true, fill: false
-          });
-          scales.yG = { type: 'linear', position: 'right', ticks: { color: '#16a34a' }, grid: { drawOnChartArea: !showKg } };
-        }
-        if (showH) {
-          datasets.push({
-            label: 'HbA1c', data: rows.map(m => m.hba1c),
-            borderColor: '#ca8a04', pointBackgroundColor: '#ca8a04', tension: 0.3, pointRadius: 3, borderDash: [5, 4], yAxisID: 'yH', spanGaps: true, fill: false
-          });
-          scales.yH = {
-            type: 'linear',
-            position: showG ? 'right' : 'right',
-            min: 4, max: 8,
-            ticks: { color: '#ca8a04' },
-            grid: { drawOnChartArea: false }
-          };
-        }
-        const kCtx = document.getElementById('chartKg').getContext('2d');
-        chartKg = new Chart(kCtx, {
-          type: 'line',
-          data: { labels: kgLabels, datasets },
-          plugins: [makeEventLinePlugin(kgLabels)],
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-              legend: { display: datasets.length > 1, position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } }
-            },
-            scales
-          }
-        });
-      }
-    }
-
-    function renderDashboard() {
-      updateHeaderTitle();
-
-      const sorted = [...state.measurements].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
-      const last = [...sorted].reverse().find(m => m.glucose != null) || sorted[sorted.length - 1];
-      const lastHoma = sorted.filter(m => m.homa != null).pop();
-      const lastHba = sorted.filter(m => m.hba1c != null).pop();
-      const avg3 = calc3MonthAvg();
-
-      const grid = document.getElementById('statsGrid');
-      grid.innerHTML = `
-        <div class="stat-card ${glucoseClass(last?.glucose)}">
-          <div class="label">Son Glukoz</div>
-          <div class="value">${last ? last.glucose : '—'}</div>
-          <div class="sub">${last ? formatDateTR(last.date) : ''} • Sınır ${state.limits.glucose}</div>
-        </div>
-        <div class="stat-card ${hba1cClass(lastHba?.hba1c)}">
-          <div class="label">Son HbA1c</div>
-          <div class="value">${lastHba ? formatHba1c(lastHba.hba1c) : '—'}</div>
-          <div class="sub">${lastHba ? formatDateTR(lastHba.date) : ''} • Sınır ${state.limits.hba1c}</div>
-        </div>
-        <div class="stat-card ${lastHoma && lastHoma.homa >= (state.limits.homaMild||3) ? 'danger' : lastHoma && lastHoma.homa >= (state.limits.homaOk||2) ? 'warning' : 'good'}">
-          <div class="label">Son HOMA-IR</div>
-          <div class="value">${lastHoma ? formatDec(lastHoma.homa, 2) : '—'}</div>
-          <div class="sub">${lastHoma ? formatDateTR(lastHoma.date) : ''}</div>
-        </div>
-        <div class="stat-card">
-          <div class="label">3 Ay Ort. Glukoz</div>
-          <div class="value">${avg3 != null ? formatDec(avg3, 1) : '—'}</div>
-          <div class="sub">son 90 gün</div>
-        </div>
-      `;
-
-      renderChart();
-
-      const active = state.meds.filter(m => !m.end);
-      const prev = document.getElementById('activeMedsPreview');
-      if (active.length === 0) {
-        prev.innerHTML = '<p class="note">Aktif ilaç kaydı yok.</p>';
-      } else {
-        prev.innerHTML = active.map(m => {
-          const letter = (m.name || '?').trim().charAt(0).toUpperCase();
-          return `<div class="med-chip">
-            <div class="med-avatar">${letter}</div>
-            <div class="med-chip-body">
-              <div class="med-chip-title"><a href="#" onclick="event.preventDefault();showMedInfo('${String(m.name).replace(/'/g,"\\'")}');return false;">${escapeHtml(m.name)}</a></div>
-              <div class="med-chip-meta">${escapeHtml(m.dose)} · ${formatDateTR(m.start)}’den beri</div>
-            </div>
-            <span class="badge badge-ok">Aktif</span>
-          </div>`;
-        }).join('');
-      }
-
-      // Son 5 şeker ölçümü (kilo-only sayılmaz)
-      const last5 = [...state.measurements]
-        .filter(m => m.glucose != null)
-        .sort((a, b) => (b.date + (b.time || '')).localeCompare(a.date + (a.time || '')))
-        .slice(0, 5);
-      const last5El = document.getElementById('last5Preview');
-      if (!last5.length) {
-        last5El.innerHTML = '<p class="note">Henüz ölçüm yok.</p>';
-      } else {
-        last5El.innerHTML = `
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Tarih</th>
-                  <th>Saat</th>
-                  <th>Aç/Tok</th>
-                  <th>Glukoz</th>
-                  <th>HbA1c</th>
-                  <th>HOMA</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${last5.map(m => `
-                  <tr>
-                    <td>${formatDateTR(m.date)}</td>
-                    <td>${m.time || '—'}</td>
-                    <td>${m.glucose == null && m.kg != null ? '—' : acTokBadge(m.actok)}</td>
-                    <td>${m.glucose != null ? `<strong style="color:${m.glucose >= 126 ? 'var(--danger)' : m.glucose >= state.limits.glucose ? 'var(--accent)' : 'var(--success)'}">${m.glucose}</strong>` : '—'}</td>
-                    <td>${formatHba1c(m.hba1c)}</td>
-                    <td>${m.homa != null ? m.homa : '—'}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
-            </table>
-          </div>
-        `;
-      }
-    }
-
-    function isKgOnly(m) {
-      return (m.glucose == null || m.glucose === '') && m.kg != null && m.kg !== '';
-    }
-
-    function renderTable() {
-      const yerFilter = document.getElementById('filterYer').value;
-      const acTokFilter = document.getElementById('filterAcTok').value;
-      const homaFilter = document.getElementById('filterHoma').value;
-      const showKg = !!(document.getElementById('filterShowKg') && document.getElementById('filterShowKg').checked);
-      let list = [...state.measurements];
-
-      // Varsayılan: sadece-kilo gizle; işaretliyse göster
-      if (!showKg) {
-        list = list.filter(m => !isKgOnly(m));
-      }
-
-      if (yerFilter !== 'all') {
-        list = list.filter(m => {
-          // Kilo kayıtlarında yer yok — Yer filtresi onları elemesin
-          if (isKgOnly(m)) return true;
-          const y = m.yer === 'laboratuvar' ? 'hastane' : (m.yer === 'ev' ? 'glukometre' : m.yer);
-          return y === yerFilter;
-        });
-      }
-      if (acTokFilter !== 'all') {
-        list = list.filter(m => {
-          if (isKgOnly(m)) return true;
-          return (m.actok || 'ac') === acTokFilter;
-        });
-      }
-      if (homaFilter === 'var') list = list.filter(m => m.homa != null);
-      if (homaFilter === 'yok') {
-        list = list.filter(m => {
-          if (isKgOnly(m)) return showKg;
-          return m.homa == null;
-        });
-      }
-
-      // Olay + ölçüm birleşik zaman çizelgesi
-      const events = (state.events || []).map(e => ({ ...e, _type: 'event' }));
-      const measRows = list.map(m => ({ ...m, _type: 'meas' }));
-      const combined = [...measRows, ...events].sort((a, b) => {
-        const da = (a.date || '') + (a.time || '');
-        const db = (b.date || '') + (b.time || '');
-        return db.localeCompare(da);
-      });
-
-      const tbody = document.querySelector('#measTable tbody');
-      tbody.innerHTML = combined.map(row => {
-        if (row._type === 'event') {
-          return `<tr class="event-row">
-            <td colspan="10" style="font-size:0.8rem;font-weight:400;">📌 ${formatDateTR(row.date)} — ${escapeHtml(row.title)}</td>
-            <td style="white-space:nowrap">
-              <button class="btn btn-sm btn-secondary" onclick="editEvent(${row.id})">✏️</button>
-              <button class="btn btn-sm btn-danger" onclick="deleteEvent(${row.id})">🗑</button>
-            </td>
-          </tr>`;
-        }
-        const m = row;
-        return `<tr>
-          <td>${formatDateTR(m.date)}</td>
-          <td>${m.time || '—'}</td>
-          <td>${m.glucose == null && m.kg != null ? '—' : acTokBadge(m.actok)}</td>
-          <td>${m.glucose != null ? `<strong style="color:${m.glucose >= 126 ? 'var(--danger)' : m.glucose >= state.limits.glucose ? 'var(--accent)' : 'var(--success)'}">${m.glucose}</strong>` : '—'}</td>
-          <td style="white-space:nowrap">${formatHba1c(m.hba1c)}</td>
-          <td>${m.insulin != null ? formatDec(m.insulin, 2) : '—'}</td>
-          <td style="white-space:nowrap">${formatHoma(m.homa)}</td>
-          <td>${m.kg != null ? formatDec(m.kg, 1) : '—'}</td>
-          <td>${yerOrTypeBadge(m)}</td>
-          <td class="note-cell">${m.note ? `<a href="#" onclick="event.preventDefault();showNoteById(${m.id});return false;" style="color:var(--primary);">${escapeHtml(m.note.length > 18 ? m.note.slice(0,18)+'…' : m.note)}</a>` : '—'}</td>
-          <td style="white-space:nowrap">
-            <button class="btn btn-sm btn-secondary" onclick="editMeas(${m.id})">✏️</button>
-            <button class="btn btn-sm btn-danger" onclick="deleteMeas(${m.id})">🗑</button>
-          </td>
-        </tr>`;
-      }).join('') || '<tr><td colspan="11" style="text-align:center;padding:16px;color:var(--text-muted)">Kayıt bulunamadı</td></tr>';
-    }
-
-    let editingEventId = null;
-    function openEventModal(id) {
-      editingEventId = id || null;
-      const titleEl = document.querySelector('#eventModal h3');
-      if (id) {
-        const ev = (state.events || []).find(e => e.id === id);
-        if (!ev) return;
-        document.getElementById('evDate').value = ev.date;
-        document.getElementById('evTitle').value = ev.title || '';
-        if (titleEl) titleEl.textContent = 'Olay Düzenle';
-      } else {
-        document.getElementById('evDate').value = new Date().toISOString().slice(0, 10);
-        document.getElementById('evTitle').value = '';
-        if (titleEl) titleEl.textContent = 'Olay Ekle';
-      }
-      document.getElementById('eventModal').classList.add('open');
-    }
-    function closeEventModal() {
-      editingEventId = null;
-      document.getElementById('eventModal').classList.remove('open');
-    }
-    function saveEvent() {
-      const date = document.getElementById('evDate').value;
-      const title = document.getElementById('evTitle').value.trim();
-      if (!date || !title) { alert('Tarih ve olay gerekli'); return; }
-      if (!state.events) state.events = [];
-      if (editingEventId) {
-        const idx = state.events.findIndex(e => e.id === editingEventId);
-        if (idx >= 0) state.events[idx] = { ...state.events[idx], date, title };
-      } else {
-        state.events.push({ id: Date.now(), date, title });
-      }
-      saveState();
-      closeEventModal();
-      renderTable();
-      renderChart();
-    }
-    function editEvent(id) { openEventModal(id); }
-    function deleteEvent(id) {
-      if (!confirm('Bu olayı sil?')) return;
-      state.events = (state.events || []).filter(e => e.id !== id);
-      saveState();
-      renderTable();
-      renderChart();
-    }
-
-    document.getElementById('filterYer').addEventListener('change', renderTable);
-    document.getElementById('filterAcTok').addEventListener('change', renderTable);
-    document.getElementById('filterHoma').addEventListener('change', renderTable);
-
-    function escapeHtml(s) {
-      return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-    }
-
-    function showNoteById(id) {
-      const m = state.measurements.find(x => x.id === id);
-      document.getElementById('notePopupModal').querySelector('h3').textContent = 'Açıklama';
-      document.getElementById('notePopupBody').textContent = (m && m.note) ? m.note : '';
-      document.getElementById('notePopupModal').classList.add('open');
-    }
-    function closeNotePopup() {
-      document.getElementById('notePopupModal').classList.remove('open');
-    }
-
-    function showMedInfo(name) {
-      const info = medProspectus[name] || { etken: '—', grup: '—', neIcin: 'Bu ilaç için kayıtlı özet bilgi yok.', not: '' };
-      document.getElementById('medInfoTitle').textContent = name;
-      document.getElementById('medInfoBody').innerHTML =
-        '<p><strong>Etken madde:</strong> ' + escapeHtml(info.etken) + '</p>' +
-        '<p><strong>Grup:</strong> ' + escapeHtml(info.grup) + '</p>' +
-        '<p><strong>Ne için:</strong> ' + escapeHtml(info.neIcin) + '</p>' +
-        (info.not ? '<p><em>' + escapeHtml(info.not) + '</em></p>' : '');
-      document.getElementById('medInfoModal').classList.add('open');
-    }
-    function closeMedInfo() {
-      document.getElementById('medInfoModal').classList.remove('open');
-    }
-
-    function renderMeds() {
-      const list = document.getElementById('medsList');
-      const sorted = [...state.meds].sort((a, b) => {
-        if (!a.end && b.end) return -1;
-        if (a.end && !b.end) return 1;
-        return (b.start || '').localeCompare(a.start || '');
-      });
-      const typeLabel = { diyabet: 'Diyabet', tansiyon: 'Tansiyon', diger: 'Diğer' };
-      list.innerHTML = sorted.map(m => {
-        const letter = (m.name || '?').trim().charAt(0).toUpperCase();
-        const stopped = !!m.end;
-        return `<div class="med-chip ${stopped ? 'stopped' : ''}">
-          <div class="med-avatar">${letter}</div>
-          <div class="med-chip-body">
-            <div class="med-chip-title">
-              <a href="#" onclick="event.preventDefault();showMedInfo('${String(m.name).replace(/'/g,"\\'")}');return false;">${escapeHtml(m.name)}</a>
-              ${stopped ? '<span class="badge badge-bad" style="margin-left:6px">Kesildi</span>' : '<span class="badge badge-ok" style="margin-left:6px">Aktif</span>'}
-            </div>
-            <div class="med-chip-meta">${escapeHtml(m.dose)} · ${typeLabel[m.type] || m.type || ''}</div>
-            <div class="med-chip-meta">${formatDateTR(m.start)}${m.end ? ' → ' + formatDateTR(m.end) : ' → devam'}</div>
-          </div>
-          <div class="med-chip-actions">
-            <button class="btn btn-sm btn-secondary" onclick="editMed(${m.id})">✏️</button>
-            <button class="btn btn-sm btn-danger" onclick="deleteMed(${m.id})">🗑</button>
-          </div>
-        </div>`;
-      }).join('') || '<p class="note" style="text-align:center;padding:20px">Henüz ilaç kaydı yok.</p>';
-    }
-
-    function renderMedInfo() { /* bilgi artık tıklanınca popup */ }
-
-    // ========== FORM HANDLERS ==========
-    document.getElementById('mGlucose').addEventListener('input', updateHomaPreview);
-    document.getElementById('mInsulin').addEventListener('input', updateHomaPreview);
-
-    function updateHomaPreview() {
-      const g = parseNum(document.getElementById('mGlucose').value);
-      const i = parseNum(document.getElementById('mInsulin').value);
-      const h = calcHoma(g, i);
-      const el = document.getElementById('homaPreview');
-      if (h == null) {
-        el.textContent = '—';
-      } else {
-        el.innerHTML = formatHoma(h);
-      }
-    }
-
-    document.getElementById('measForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const glucose = parseNum(document.getElementById('mGlucose').value);
-      const insulin = parseNum(document.getElementById('mInsulin').value);
-      const hba1c = parseNum(document.getElementById('mHba1c').value);
-      const kg = parseNum(document.getElementById('mKg').value);
-      const actok = document.getElementById('mAcTok').value;
-      if (glucose == null) {
-        alert('Şeker değeri gerekli.');
-        return;
-      }
-      const homa = (actok === 'ac') ? calcHoma(glucose, insulin) : null;
-
-      const entry = {
-        id: editingId || Date.now(),
-        date: document.getElementById('mDate').value,
-        time: document.getElementById('mTime').value || '',
-        glucose,
-        hba1c,
-        insulin,
-        homa,
-        kg,
-        yer: document.getElementById('mYer').value,
-        actok,
-        note: document.getElementById('mNote').value.trim()
-      };
-
-      if (editingId) {
-        const idx = state.measurements.findIndex(m => m.id === editingId);
-        if (idx >= 0) state.measurements[idx] = entry;
-      } else {
-        state.measurements.push(entry);
-      }
-      saveState();
-      editingId = null;
-      alert('Şeker ölçümü kaydedildi ✓');
-      showSection('measurements');
-    });
-
-    document.getElementById('kgForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const kg = parseNum(document.getElementById('kKg').value);
-      if (kg == null) {
-        alert('Kilo gerekli.');
-        return;
-      }
-      const entry = {
-        id: editingId || Date.now(),
-        date: document.getElementById('kDate').value,
-        time: document.getElementById('kTime').value || '',
-        glucose: null,
-        hba1c: null,
-        insulin: null,
-        homa: null,
-        kg,
-        yer: null,
-        actok: null,
-        note: document.getElementById('kNote').value.trim()
-      };
-      if (editingId) {
-        const idx = state.measurements.findIndex(m => m.id === editingId);
-        if (idx >= 0) state.measurements[idx] = entry;
-      } else {
-        state.measurements.push(entry);
-      }
-      saveState();
-      editingId = null;
-      alert('Kilo kaydı eklendi ✓');
-      showSection('measurements');
-    });
-
-    function editMeas(id) {
-      const m = state.measurements.find(x => x.id === id);
-      if (!m) return;
-      editingId = id;
-      showSection('add');
-      // Sadece kilo kaydı mı?
-      if (m.glucose == null && m.kg != null) {
-        document.getElementById('addChooser').style.display = 'none';
-        document.getElementById('addGlucoseCard').style.display = 'none';
-        document.getElementById('addKgCard').style.display = 'block';
-        document.getElementById('addKgTitle').textContent = '✏️ Kilo düzenle';
-        document.getElementById('kDate').value = m.date;
-        document.getElementById('kTime').value = m.time || '';
-        document.getElementById('kKg').value = m.kg ?? '';
-        document.getElementById('kNote').value = m.note || '';
-        return;
-      }
-      document.getElementById('addChooser').style.display = 'none';
-      document.getElementById('addGlucoseCard').style.display = 'block';
-      document.getElementById('addKgCard').style.display = 'none';
-      document.getElementById('addTitle').textContent = '✏️ Şeker ölçümü düzenle';
-      document.getElementById('mDate').value = m.date;
-      document.getElementById('mTime').value = m.time || '';
-      document.getElementById('mGlucose').value = m.glucose ?? '';
-      document.getElementById('mHba1c').value = m.hba1c ?? '';
-      document.getElementById('mInsulin').value = m.insulin ?? '';
-      let yer = m.yer || 'hastane';
-      if (yer === 'laboratuvar') yer = 'hastane';
-      if (yer === 'ev') yer = 'glukometre';
-      document.getElementById('mYer').value = yer;
-      document.getElementById('mAcTok').value = m.actok || 'ac';
-      document.getElementById('mKg').value = m.kg ?? '';
-      document.getElementById('mNote').value = m.note || '';
-      updateHomaPreview();
-    }
-
-    function cancelEdit() {
-      editingId = null;
-      showAddChooser();
-    }
-
-    function deleteMeas(id) {
-      if (!confirm('Bu ölçümü silmek istediğinize emin misiniz?')) return;
-      state.measurements = state.measurements.filter(m => m.id !== id);
-      saveState();
-      renderTable();
-      renderDashboard();
-    }
-
-    // Meds
-    function openMedModal(id) {
-      document.getElementById('medForm').reset();
-      document.getElementById('medId').value = id || '';
-      document.getElementById('medModalTitle').textContent = id ? 'İlaç Düzenle' : 'İlaç Ekle';
-      if (id) {
-        const m = state.meds.find(x => x.id === id);
-        if (m) {
-          document.getElementById('medName').value = m.name;
-          document.getElementById('medDose').value = m.dose;
-          document.getElementById('medStart').value = m.start;
-          document.getElementById('medEnd').value = m.end || '';
-          document.getElementById('medType').value = m.type;
-        }
-      }
-      document.getElementById('medModal').classList.add('open');
-    }
-    function closeMedModal() {
-      document.getElementById('medModal').classList.remove('open');
-    }
-    function editMed(id) { openMedModal(id); }
-
-    document.getElementById('medForm').addEventListener('submit', function(e) {
-      e.preventDefault();
-      const id = document.getElementById('medId').value;
-      const entry = {
-        id: id ? parseInt(id) : Date.now(),
-        name: document.getElementById('medName').value.trim(),
-        dose: document.getElementById('medDose').value.trim(),
-        start: document.getElementById('medStart').value,
-        end: document.getElementById('medEnd').value || null,
-        type: document.getElementById('medType').value
-      };
-      if (id) {
-        const idx = state.meds.findIndex(m => m.id == id);
-        if (idx >= 0) state.meds[idx] = entry;
-      } else {
-        state.meds.push(entry);
-      }
-      saveState();
-      closeMedModal();
-      renderMeds();
-      renderMedInfo();
-      renderDashboard();
-    });
-
-    function deleteMed(id) {
-      if (!confirm('Bu ilaç kaydını silmek istediğinize emin misiniz?')) return;
-      state.meds = state.meds.filter(m => m.id !== id);
-      saveState();
-      renderMeds();
-      renderMedInfo();
-      renderDashboard();
-    }
-
-    // Limits
-    function saveLimits() {
-      const g = parseNum(document.getElementById('setGlucoseLimit').value);
-      const h = parseNum(document.getElementById('setHba1cLimit').value);
-      const imin = parseNum(document.getElementById('setInsulinMin').value);
-      const imax = parseNum(document.getElementById('setInsulinMax').value);
-      const hok = parseNum(document.getElementById('setHomaOk').value);
-      const hmild = parseNum(document.getElementById('setHomaMild').value);
-      if (g) state.limits.glucose = g;
-      if (h) state.limits.hba1c = h;
-      if (imin != null) state.limits.insulinMin = imin;
-      if (imax != null) state.limits.insulinMax = imax;
-      if (hok != null) state.limits.homaOk = hok;
-      if (hmild != null) state.limits.homaMild = hmild;
-      saveState();
-      alert('Sınırlar kaydedildi ✓');
-      renderDashboard();
-      renderTable();
-    }
-
-    // Export / Import
-    function exportData() {
-      // Sadece gerçek veriyi yaz; kilo satırına yer/aç uydurma
-      const payload = {
-        version: 3,
-        exportedAt: new Date().toISOString(),
-        userName: state.userName || '',
-        limits: { ...state.limits },
-        theme: state.theme || 'light',
-        measurements: (state.measurements || []).map(m => sanitizeMeasurement(m)),
-        meds: JSON.parse(JSON.stringify(state.meds || [])),
-        events: JSON.parse(JSON.stringify(state.events || []))
-      };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `diyabet-takip-${new Date().toISOString().slice(0,10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function exportCSV() {
-      const header = 'Tarih;Saat;Ölçüm Yeri;Aç/Tok;Glukoz;HbA1c;İnsülin;HOMA-IR;Kilo;Not\n';
-      const rows = state.measurements
-        .sort((a,b) => (a.date+a.time).localeCompare(b.date+b.time))
-        .map(m => {
-          let yer = '';
-          if (m.glucose == null && m.kg != null) yer = 'K';
-          else if (m.yer === 'ev' || m.yer === 'glukometre') yer = 'G';
-          else if (m.yer === 'hastane' || m.yer === 'laboratuvar') yer = 'H';
-          const actok = m.actok === 'tok' ? 'Tok' : (m.actok === 'ac' ? 'Aç' : '');
-          return `${formatDateTR(m.date)};${m.time||''};${yer};${actok};${m.glucose??''};${m.hba1c??''};${m.insulin??''};${m.homa??''};${m.kg??''};${(m.note||'').replace(/;/g,',')}`;
-        }).join('\n');
-      const blob = new Blob(['\ufeff' + header + rows], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `diyabet-olcumler-${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    // Parse flexible date: 22.01.2019, 22/01/2019, 2019-01-22, Excel serial...
-    function parseFlexibleDate(val) {
-      if (val == null || val === '') return null;
-      if (typeof val === 'number') {
-        // Excel serial date
-        const utc = (val - 25569) * 86400 * 1000;
-        const d = new Date(utc);
-        if (!isNaN(d)) return d.toISOString().slice(0, 10);
-      }
-      const s = String(val).trim();
-      // YYYY-MM-DD
-      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-      // DD.MM.YYYY or DD/MM/YYYY
-      const m1 = s.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})/);
-      if (m1) {
-        const d = m1[1].padStart(2,'0');
-        const mo = m1[2].padStart(2,'0');
-        return `${m1[3]}-${mo}-${d}`;
-      }
-      // Excel sometimes gives Date object string
-      const d2 = new Date(s);
-      if (!isNaN(d2.getTime())) return d2.toISOString().slice(0, 10);
-      return null;
-    }
-
-    function parseFlexibleTime(val) {
-      if (val == null || val === '') return '';
-      if (typeof val === 'number') {
-        // Excel time fraction
-        const totalMinutes = Math.round(val * 24 * 60);
-        const h = Math.floor(totalMinutes / 60) % 24;
-        const m = totalMinutes % 60;
-        return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
-      }
-      const s = String(val).trim();
-      const m = s.match(/(\d{1,2}):(\d{2})/);
-      if (m) return `${m[1].padStart(2,'0')}:${m[2]}`;
-      return s.slice(0, 5);
-    }
-
-    function normalizeYer(val) {
-      if (val == null || val === '') return null;
-      const s = String(val).toLowerCase().trim();
-      if (s === 'k' || s === 'kilo') return null;
-      if (s.includes('glukometre') || s === 'g' || s.includes('ev') || s.includes('kit') || s.includes('parmak') || s.includes('home')) return 'glukometre';
-      if (s.includes('hastane') || s === 'h' || s.includes('lab')) return 'hastane';
-      return null;
-    }
-
-    function normalizeAcTok(val) {
-      if (val == null || val === '') return null;
-      const s = String(val).toLowerCase().trim();
-      if (s.includes('tok') || s.includes('post') || s.includes('yemek')) return 'tok';
-      if (s.includes('aç') || s.includes('ac') || s.includes('fast')) return 'ac';
-      return null;
-    }
-
-    /** İçe/dışa aktarımda tek satırı temizle — olmayan alanı uydurma */
-    function sanitizeMeasurement(m) {
-      const glucose = m.glucose != null && m.glucose !== '' ? parseNum(m.glucose) : null;
-      const kg = m.kg != null && m.kg !== '' ? parseNum(m.kg) : null;
-      const insulin = m.insulin != null && m.insulin !== '' ? parseNum(m.insulin) : null;
-      const hba1c = m.hba1c != null && m.hba1c !== '' ? parseNum(m.hba1c) : null;
-      const kgOnly = glucose == null && kg != null;
-      let yer = m.yer;
-      let actok = m.actok;
-      if (kgOnly) {
-        yer = null;
-        actok = null;
-      } else {
-        if (yer === 'laboratuvar') yer = 'hastane';
-        if (yer === 'ev') yer = 'glukometre';
-        if (yer !== 'hastane' && yer !== 'glukometre') yer = yer || null;
-        if (actok !== 'ac' && actok !== 'tok') actok = actok || null;
-      }
-      const homa = (!kgOnly && actok === 'ac') ? (m.homa != null ? parseNum(m.homa) : calcHoma(glucose, insulin)) : null;
-      return {
-        id: m.id || (Date.now() + Math.random() * 10000),
-        date: m.date,
-        time: m.time || '',
-        glucose,
-        hba1c,
-        insulin,
-        homa,
-        kg,
-        yer,
-        actok,
-        note: String(m.note || '').trim()
-      };
-    }
-
-    function findCol(row, possibleNames) {
-      const keys = Object.keys(row);
-      for (const name of possibleNames) {
-        const found = keys.find(k => k.toLowerCase().replace(/\s/g,'').includes(name.toLowerCase().replace(/\s/g,'')));
-        if (found) return row[found];
-      }
-      return null;
-    }
-
-    function rowsToMeasurements(rows) {
-      const result = [];
-      for (const row of rows) {
-        const dateRaw = findCol(row, ['tarih', 'date', 'gün', 'gun']);
-        const date = parseFlexibleDate(dateRaw);
-        if (!date) continue;
-
-        const glucose = parseNum(findCol(row, ['glukoz', 'glucose', 'seker', 'şeker', 'kanşekeri']));
-        const kg = parseNum(findCol(row, ['kilo', 'kg', 'weight']));
-        if (glucose == null && kg == null) continue;
-
-        const hba1c = parseNum(findCol(row, ['hba1c', 'hb a1c', 'a1c', 'glike', 'hemoglobin']));
-        const insulin = parseNum(findCol(row, ['insülin', 'insulin', 'insülin']));
-        const time = parseFlexibleTime(findCol(row, ['saat', 'time', 'zaman']));
-        let yer = normalizeYer(findCol(row, ['yer', 'ölçüm yeri', 'olcum yeri', 'kaynak', 'location', 'place']));
-        let actok = normalizeAcTok(findCol(row, ['aç', 'ac', 'tok', 'açlık', 'aclik', 'tokluk', 'aç/tok', 'ac/tok', 'durum', 'fasting']));
-        const note = findCol(row, ['not', 'note', 'açıklama', 'aciklama']) || '';
-        if (glucose == null && kg != null) { yer = null; actok = null; }
-        const homa = (glucose != null && actok === 'ac') ? calcHoma(glucose, insulin) : null;
-
-        result.push(sanitizeMeasurement({
-          id: Date.now() + Math.random() * 10000,
-          date,
-          time: time || '',
-          glucose,
-          hba1c,
-          insulin,
-          actok,
-          homa,
-          kg,
-          yer,
-          note: String(note || '').trim()
-        }));
-      }
-      return result;
-    }
-
-    function applyImportedMeasurements(newMeas, mode) {
-      if (!newMeas.length) {
-        alert('Dosyadan geçerli ölçüm bulunamadı. Sütun adlarını kontrol edin (Tarih, Glukoz vb.).');
-        return;
-      }
-
-      if (mode === 'sil' || mode === 'yukle') {
-        state.measurements = newMeas;
-      } else {
-        // ekle – append, avoid exact duplicates by date+time+glucose
-        const existingKeys = new Set(state.measurements.map(m => `${m.date}|${m.time}|${m.glucose}`));
-        let added = 0;
-        for (const m of newMeas) {
-          const key = `${m.date}|${m.time}|${m.glucose}`;
-          if (!existingKeys.has(key)) {
-            state.measurements.push(m);
-            existingKeys.add(key);
-            added++;
-          }
-        }
-        alert(`${added} yeni ölçüm eklendi (${newMeas.length - added} tekrar atlandı).`);
-        saveState();
-        showSection('measurements');
-        return;
-      }
-
-      saveState();
-      alert(`${newMeas.length} ölçüm yüklendi.`);
-      showSection('measurements');
-    }
-
-    function handleImportFile() {
-      const input = document.getElementById('importExcelFile');
-      const file = input.files[0];
-      if (!file) {
-        alert('Lütfen bir dosya seçin.');
-        return;
-      }
-      const mode = document.getElementById('importMode').value;
-      const name = file.name.toLowerCase();
-
-      if (mode === 'sil') {
-        if (!confirm('Önce TÜM mevcut ölçümler silinecek, sonra dosyadaki veriler yüklenecek. Emin misiniz?')) return;
-      }
-      if (mode === 'yukle') {
-        if (!confirm('Mevcut ölçümlerin üzerine yazılacak (eski ölçümler silinir). Emin misiniz?')) return;
-      }
-
-      if (name.endsWith('.json')) {
-        const reader = new FileReader();
-        reader.onload = function(ev) {
-          try {
-            const data = JSON.parse(ev.target.result);
-            if (!data.measurements || !Array.isArray(data.measurements)) {
-              alert('Geçersiz JSON: measurements dizisi yok.');
-              return;
-            }
-            const cleaned = data.measurements.map(m => sanitizeMeasurement({
-              ...m,
-              id: mode === 'ekle' ? (Date.now() + Math.random() * 10000) : (m.id || Date.now() + Math.random() * 10000)
-            })).filter(m => m.date && (m.glucose != null || m.kg != null));
-
-            if (mode === 'ekle') {
-              applyImportedMeasurements(cleaned, 'ekle');
-            } else {
-              state.measurements = cleaned;
-              if (Array.isArray(data.meds)) state.meds = data.meds;
-              if (Array.isArray(data.events)) state.events = data.events;
-              if (data.limits && typeof data.limits === 'object') state.limits = { ...DEFAULT_LIMITS, ...data.limits };
-              if (data.userName != null) state.userName = data.userName;
-              if (data.theme) state.theme = data.theme;
-              saveState();
-              applyTheme(state.theme);
-              updateHeaderTitle();
-              alert('JSON yüklendi: ' + cleaned.length + ' ölçüm' +
-                (data.meds ? ', ilaçlar' : '') +
-                (data.events ? ', olaylar' : '') + '.');
-              showSection('dashboard');
-            }
-          } catch (err) {
-            alert('JSON okunamadı: ' + err.message);
-          }
-        };
-        reader.readAsText(file);
-        input.value = '';
-        return;
-      }
-
-      // Excel or CSV
-      const reader = new FileReader();
-      reader.onload = function(ev) {
-        try {
-          const data = new Uint8Array(ev.target.result);
-          const workbook = XLSX.read(data, { type: 'array', cellDates: true });
-          const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
-          const rows = XLSX.utils.sheet_to_json(firstSheet, { defval: null });
-          const measurements = rowsToMeasurements(rows);
-          applyImportedMeasurements(measurements, mode);
-        } catch (err) {
-          alert('Dosya okunamadı: ' + err.message);
-        }
-      };
-      reader.readAsArrayBuffer(file);
-      input.value = '';
-    }
-
-    function clearAllData() {
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem('diyabetTakip_v1');
-      state = { measurements: [], meds: [], events: [], limits: { ...DEFAULT_LIMITS }, theme: state.theme, userName: state.userName || '' };
-      updateHeaderTitle();
-      showSection('dashboard');
-    }
-
-    function shareAsPdf() {
-      const content = document.getElementById('shareContent').value;
-      const scope = document.getElementById('shareScope').value;
-      let list = [...state.measurements];
-      const now = new Date();
-      if (scope === '90' || scope === '30' || scope === '7') {
-        const from = new Date(now); from.setDate(from.getDate() - parseInt(scope, 10));
-        list = list.filter(m => new Date(m.date) >= from);
-      } else if (scope === 'chart') {
-        list = getChartFiltered();
-      }
-      list.sort((a,b) => (a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
-      const name = (state.userName || '').trim() || 'Diyabet Takip';
-
-      // Grafik görselleri (ana + varsa ayrı/kilo)
-      let chartImgs = '';
-      if (content === 'both' || content === 'chart') {
-        const canvases = [
-          { el: document.getElementById('mainChart'), title: 'Ana grafik' },
-          { el: document.getElementById('chartGlukoz'), title: 'Glukoz' },
-          { el: document.getElementById('chartHba1c'), title: 'HbA1c' },
-          { el: document.getElementById('chartKg'), title: 'Kilo' }
-        ];
-        canvases.forEach(c => {
-          if (!c.el) return;
-          const box = c.el.closest('[id]');
-          // sadece görünür olanları al
-          if (c.el.id !== 'mainChart') {
-            const parent = c.el.closest('#splitCharts, #kgChartBox');
-            if (parent && parent.style.display === 'none') return;
-          }
-          try {
-            const url = c.el.toDataURL('image/png');
-            chartImgs += `<div style="margin:12px 0"><div style="font-size:12px;font-weight:600;margin-bottom:4px">${c.title}</div><img src="${url}" style="max-width:100%;height:auto;border:1px solid #ccfbf1;border-radius:8px"/></div>`;
-          } catch (e) {}
-        });
-        if (!chartImgs) {
-          // filtreye göre grafik yoksa mevcut ana canvas
-          try {
-            const url = document.getElementById('mainChart').toDataURL('image/png');
-            chartImgs = `<div style="margin:12px 0"><img src="${url}" style="max-width:100%;border:1px solid #ccfbf1;border-radius:8px"/></div>`;
-          } catch (e) {}
-        }
-      }
-
-      let tableHtml = '';
-      if (content === 'both' || content === 'data') {
-        const rows = list.map(m => {
-          const gCol = m.glucose >= 126 ? '#dc2626' : m.glucose >= state.limits.glucose ? '#ca8a04' : '#16a34a';
-          const hCol = hba1cColor(m.hba1c);
-          const hoCol = homaColor(m.homa);
-          return `<tr>
-            <td>${formatDateTR(m.date)}</td><td>${m.time||'—'}</td>
-            <td>${m.actok==='tok'?'Tok':'Aç'}</td>
-            <td style="color:${gCol};font-weight:700">${m.glucose??'—'}</td>
-            <td style="color:${hCol};font-weight:700">${m.hba1c!=null?formatDec(m.hba1c,1):'—'}${m.hba1c!=null?' <span style="font-size:11px">('+hba1cToEag(m.hba1c)+')</span>':''}</td>
-            <td>${m.insulin!=null?formatDec(m.insulin,2):'—'}</td>
-            <td style="color:${hoCol};font-weight:700">${m.homa!=null?formatDec(m.homa,2):'—'}</td>
-            <td>${m.kg!=null?formatDec(m.kg,1):'—'}</td>
-            <td>${(m.yer==='glukometre'||m.yer==='ev')?'G':'H'}</td>
-            <td style="text-align:left;font-size:11px">${escapeHtml(m.note||'')}</td>
-          </tr>`;
-        }).join('');
-        const evRows = (state.events||[]).map(e =>
-          `<tr style="background:#eef2ff"><td colspan="10" style="text-align:left">📌 ${formatDateTR(e.date)} — ${escapeHtml(e.title)}</td></tr>`
-        ).join('');
-        tableHtml = `<div style="overflow-x:auto"><table style="border-collapse:collapse;width:100%;font-size:12px"><thead><tr>
-          <th style="background:#0f766e;color:#fff;padding:6px;border:1px solid #99f6e4">Tarih</th><th style="background:#0f766e;color:#fff;padding:6px;border:1px solid #99f6e4">Saat</th><th style="background:#0f766e;color:#fff;padding:6px;border:1px solid #99f6e4">A-T</th><th style="background:#0f766e;color:#fff;padding:6px;border:1px solid #99f6e4">Glukoz</th><th style="background:#0f766e;color:#fff;padding:6px;border:1px solid #99f6e4">HbA1c</th><th style="background:#0f766e;color:#fff;padding:6px;border:1px solid #99f6e4">İnsülin</th><th style="background:#0f766e;color:#fff;padding:6px;border:1px solid #99f6e4">HOMA</th><th style="background:#0f766e;color:#fff;padding:6px;border:1px solid #99f6e4">Kilo</th><th style="background:#0f766e;color:#fff;padding:6px;border:1px solid #99f6e4">Yer</th><th style="background:#0f766e;color:#fff;padding:6px;border:1px solid #99f6e4">Not</th>
-        </tr></thead><tbody>${rows}${evRows}</tbody></table></div>`;
-      }
-
-      const body = `
-        <div style="font-weight:700;font-size:1.05rem;margin-bottom:4px">🩺 ${escapeHtml(name)} – Diyabet Takip</div>
-        <div style="color:var(--text-muted);font-size:0.75rem;margin-bottom:10px">${new Date().toLocaleString('tr-TR')} · ${list.length} ölçüm</div>
-        ${chartImgs}
-        ${tableHtml}
-        <p style="margin-top:12px;font-size:11px;color:var(--text-muted)">G=Glukometre H=Hastane · Bilgilendirme amaçlıdır.</p>`;
-      document.getElementById('sharePreviewBody').innerHTML = body;
-      document.getElementById('shareModal').classList.add('open');
-    }
-
-    function closeShareModal() {
-      document.getElementById('shareModal').classList.remove('open');
-    }
-
-    function getShareHtmlDoc() {
-      const body = document.getElementById('sharePreviewBody').innerHTML;
-      return '<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Diyabet Takip</title>' +
-        '<style>body{font-family:-apple-system,Segoe UI,sans-serif;padding:16px;color:#134e4a;font-size:13px}' +
-        'table{border-collapse:collapse;width:100%}th,td{border:1px solid #99f6e4;padding:5px;text-align:center}' +
-        'img{max-width:100%;height:auto}</style></head><body>' + body + '</body></html>';
-    }
-
-    function downloadShareHtml() {
-      try {
-        const blob = new Blob([getShareHtmlDoc()], { type: 'text/html;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'diyabet-takip-' + new Date().toISOString().slice(0, 10) + '.html';
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1500);
-      } catch (e) {
-        alert('İndirme başarısız. Tarayıcı engelliyor olabilir.');
-      }
-    }
-
-    async function nativeSharePreview() {
-      const name = (state.userName || '').trim() || 'Diyabet Takip';
-      const text = name + ' – Diyabet Takip özeti\nTarih: ' + new Date().toLocaleString('tr-TR');
-      const files = [];
-      // Ana grafik PNG (varsa)
-      try {
-        const canvas = document.getElementById('mainChart');
-        if (canvas) {
-          const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
-          if (blob) files.push(new File([blob], 'grafik.png', { type: 'image/png' }));
-        }
-      } catch (e) {}
-      // HTML özet dosyası
-      try {
-        const htmlBlob = new Blob([getShareHtmlDoc()], { type: 'text/html' });
-        files.push(new File([htmlBlob], 'diyabet-ozet.html', { type: 'text/html' }));
-      } catch (e) {}
-
-      if (navigator.share) {
-        try {
-          if (files.length && navigator.canShare && navigator.canShare({ files })) {
-            await navigator.share({ title: name + ' – Diyabet', text, files });
-          } else {
-            await navigator.share({ title: name + ' – Diyabet', text: text + '\n\n(Uygulamada Dosya indir ile HTML alabilirsiniz.)' });
-          }
-          return;
-        } catch (e) {
-          if (e && e.name === 'AbortError') return; // kullanıcı iptal
-        }
-      }
-      // Share API yoksa dosya indir
-      downloadShareHtml();
-      alert('Sistem paylaşımı desteklenmiyor. HTML dosyası indirildi; onu WhatsApp/Mail ile gönderebilirsiniz.');
-    }
-
-    // ========== INIT ==========
-    // Başlık menüsü (PC + telefon)
-    const menuTrigger = document.getElementById('menuTrigger');
-    const headerMenu = document.getElementById('headerMenu');
-    if (menuTrigger && headerMenu) {
-      menuTrigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        headerMenu.style.display = headerMenu.style.display === 'none' ? 'block' : 'none';
-      });
-      headerMenu.querySelectorAll('.header-menu-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          headerMenu.style.display = 'none';
-          showSection(btn.dataset.section);
-        });
-      });
-      document.addEventListener('click', () => { headerMenu.style.display = 'none'; });
-    }
-
-    loadState();
-    showSection('dashboard');
-  </script>
-</body>
-</html>
+<html lang="tr"><head><meta charset="utf-8"><title>Soy Ağacı</title>
+<meta name="claude:search" content="Soy ağacı oluşturma aracı. İsimleri yazarsınız; eş, çocuk ve torunları bağlayıp çakışmayan kutularla diyagram çizer. Birden fazla eş, kol çerçeveleri, kutu ve yazı boyutu ayarı, kütük ve iletişim bilgileri, seçili kişinin ağacını SVG ve PNG indirme. Genealogy family tree maker.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--bg:#fbf5e6;--sf:#fffaf0;--tx:#3d2610;--mu:#8a6a48;--ac:#6b4423;--bd:#e2d3b4;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;background:var(--bg);color:var(--tx);font:14px/1.4 Georgia,'Times New Roman',serif}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:6px 10px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--ac)}button:disabled{opacity:.4;cursor:default}
+button.p{background:var(--ac);border-color:var(--ac);color:var(--bg)}
+input,select,textarea{background:var(--sf);border:1px solid var(--bd);border-radius:6px;padding:5px 8px;width:100%;box-sizing:border-box}
+.ck{display:flex;align-items:center;gap:6px}.ck input{width:auto}
+:focus-visible{outline:2px solid var(--ac);outline-offset:1px}
+header{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--bd);background:var(--sf)}
+header h1{font-size:18px;margin:0 auto 0 0;font-weight:700}
+main{flex:1;display:flex;min-height:0}
+#cv{flex:1;position:relative;min-width:0;display:flex;flex-direction:column}
+#hd{text-align:center;padding:8px 12px;border-bottom:2px solid #c8962b}#hd .t{font-size:22px;font-weight:700}#hd .s{color:var(--mu);font-size:13px}#hd .l{display:flex;gap:18px;justify-content:center;flex-wrap:wrap;font-size:13px}#hd a{color:#1c588c}
+svg{width:100%;flex:1;min-height:0;display:block;touch-action:none;cursor:grab}
+aside{width:310px;border-left:1px solid var(--bd);background:var(--sf);padding:12px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{flex:1}
+aside h2{font-size:14px;margin:6px 0 0}
+small,.mu{color:var(--mu)}
+details{border-top:1px solid var(--bd);padding-top:6px}summary{cursor:pointer;font-weight:700}
+#flds{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.bx{cursor:pointer}
+#empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--mu);pointer-events:none;padding:20px}
+#ov{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:9}
+#ov div{background:var(--sf);padding:24px;border-radius:12px;max-width:340px;text-align:center}
+#ov .row{margin-top:14px}#ov button{padding:14px 8px}
+[hidden]{display:none!important}
+#fab,#shx,#pc{display:none}
+#fab{position:fixed;right:14px;bottom:16px;z-index:7;border-radius:24px;padding:10px 16px;box-shadow:0 4px 14px rgba(61,38,16,.3)}
+#pc{position:fixed;left:8px;right:8px;bottom:8px;z-index:7;background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:10px;box-shadow:0 6px 20px rgba(61,38,16,.3)}
+@media(max-width:720px){
+ html,body{height:100dvh}header{padding:6px 8px;gap:4px}header h1{font-size:15px}#q{width:100%!important;order:9}
+ #bZi,#bZo{display:none}button{min-height:36px}main{flex-direction:column}
+ aside{position:fixed;left:0;right:0;bottom:0;width:auto;max-height:72%;z-index:8;border:0;border-top:1px solid var(--bd);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(61,38,16,.25);transform:translateY(105%);transition:transform .25s}
+ aside.open{transform:none}#hd{padding:5px 8px}#hd .t{font-size:17px}#hd .s{display:none}#hd .l{gap:12px}
+ #fab,#shx{display:block}#pc:not([hidden]){display:block}.so #fab,.pcv #fab{display:none!important}.dd{max-height:70vh;overflow:auto}}
+body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-user-select:text;user-select:text}
+.menu{position:relative}.dd{position:absolute;right:0;top:100%;z-index:6;background:var(--sf);border:1px solid var(--bd);border-radius:8px;padding:4px;min-width:210px;box-shadow:0 6px 18px rgba(61,38,16,.2)}.dd button{display:block;width:100%;text-align:left;border:0;background:none}.dd button:hover{background:#f6eedd}.dd small{display:block;padding:4px 8px}
+#cm{position:fixed}#hd a{display:inline-flex;gap:6px;align-items:center;text-decoration:none;color:var(--tx)}
+#ft{border-top:2px solid #c8962b;padding:8px 14px;white-space:pre-wrap}#sb{background:#fbe9a6;padding:6px 12px;font-size:13px;border-bottom:1px solid #c8962b}
+#md{position:fixed;inset:0;background:rgba(61,38,16,.45);display:flex;align-items:center;justify-content:center;z-index:20}#md .mb{background:var(--sf);border:1px solid var(--bd);border-radius:14px;padding:20px;max-width:420px;width:90%;box-shadow:0 14px 40px rgba(61,38,16,.3)}#md h3{margin:0 0 8px}#mx{display:flex;flex-direction:column;gap:6px;margin:10px 0}
+#ts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#3d2610;color:#fbf5e6;padding:9px 16px;border-radius:20px;z-index:30;max-width:90%}
+</style></head><body>
+<header><h1>Soy Ağacı</h1><input id="q" placeholder="Kişi ara, Enter: sonraki" style="width:190px">
+<button id="bUn" title="Geri (Ctrl+Z)">↶ Geri</button><button id="bRe" title="İleri (Ctrl+Y)">↷ İleri</button>
+<button id="bOr">Yönü çevir</button><button id="bFit">Sığdır</button><button id="bZi">+</button><button id="bZo">−</button>
+<span class="menu"><button class="p" data-m>Dışa aktar ▾</button><div class="dd" hidden><small>Tüm ağaç</small><button data-a="svg" data-all="1">SVG</button><button data-a="png" data-all="1">PNG</button><button data-a="pdf" data-all="1">PDF</button><small>Rapor (liste ve istatistik)</small><button data-a="rx" data-all="1">Excel (.xlsx)</button><button data-a="rp" data-all="1">PDF</button></div></span>
+<span class="menu"><button data-m>Ayarlar ▾</button><div class="dd" hidden><button id="bJs">Kaydet (JSON)</button><button id="bLd">Yükle (JSON)</button><button id="bClr">Temizle</button></div></span>
+<input type="file" id="fl" accept=".json" hidden><input type="file" id="fx" accept=".xlsx,.xls,.csv" hidden></header>
+<main>
+<div id="cv"><div id="hd" hidden></div><div id="sb" hidden></div><svg id="sv"><g id="g"></g></svg><div id="ft" hidden></div><div id="empty">Sağdaki kutuya bir isim yazıp<br>“Yeni kişi” düğmesine bas.</div></div>
+<aside>
+<button id="shx">Paneli kapat ▾</button>
+<label>Ad soyad<input id="nm" placeholder="Ad SOYAD, Enter" autocomplete="off"></label>
+<div class="row"><button id="bRoot" class="p">Yeni kişi</button><button id="bSp">Eş ekle</button><button id="bCh">Çocuk ekle</button></div>
+<small>Eş eklemek için önce kişinin kutusuna tıkla, ismi yaz, “Eş ekle”ye bas. Eşi varsa düğme “2. eş ekle” olur. Çocuk eklerken iki eş varsa çocuğun hangi eşten olduğunu seçersin. Kızlık soyadı: Ayşe (KAYA) DEMİR. Kişi seçiliyken Enter çocuk ekler.</small>
+<div id="pmw" hidden><label>Çocuğun diğer ebeveyni<select id="pm"></select></label></div>
+<div id="card" hidden><h2>Seçili kişi</h2><div id="flds"></div>
+<label>Cinsiyet<select id="eg"><option value="">Belirtilmedi</option><option value="E">Erkek</option><option value="K">Kadın</option></select></label>
+<div class="ck" style="margin-top:6px"><label class="ck"><input type="checkbox" id="brOn"> Kol çerçevesi</label></div>
+<div class="ck">Grup rengi <input type="color" id="gc" style="width:44px;padding:0"><button id="gcr">Otomatik</button></div>
+<input id="brL" placeholder="Çerçeve etiketi (boşsa: Ad kolu)">
+<div id="inf" class="mu"></div>
+<small>Bu kişinin soyu:</small><div class="row"><button data-a="svg">SVG</button><button data-a="png">PNG</button><button data-a="pdf">PDF</button></div><div class="row"><button data-a="rx">Rapor: Excel</button><button data-a="rp">Rapor: PDF</button></div><button data-a="open" style="width:100%">Ayrı sayfada aç</button>
+<button id="bDel" style="margin-top:6px;width:100%">Kişiyi sil</button></div>
+<details open><summary>Başlık ve yönetici</summary><div id="hf"></div><small>Bilgiler sayfa başlığında bağlantı olarak görünür ve tüm çıktılara eklenir.</small></details>
+<details open><summary>Görünüm</summary>
+<label>Kutu genişliği<input type="range" id="cw" min="110" max="320" step="10"></label>
+<label>Kutu yüksekliği<input type="range" id="ch" min="40" max="140" step="4"></label>
+<label>Yazı boyutu<input type="range" id="cf" min="9" max="22"></label>
+<label>Eş konumu<select id="csp"><option value="l">İlk çocukta eş altta, son çocukta üstte</option><option value="b">Hep altta (sağda)</option><option value="a">Hep üstte (solda)</option></select></label>
+<div id="shw"></div><label class="ck"><input type="checkbox" data-c="title"> Başlığı göster</label>
+<label class="ck"><input type="checkbox" data-c="foot"> Alt bilgiyi göster</label>
+<label>Alt bilgi yazı boyutu<input type="range" data-c="fs" min="10" max="30"></label>
+<label class="ck"><input type="checkbox" data-c="fl"> Kol adlarını göster (yazı boyutu = seçili yazı boyutu)</label>
+<label>Bağlantı çizgisi kalınlığı<input type="range" data-c="lw" min="1" max="8" step=".5"></label>
+<label>Kutu çizgisi kalınlığı<input type="range" data-c="bw" min="1" max="8" step=".5"></label>
+<small>Kol çerçevesi:</small><div class="row"><select id="fg"><option value="1">1 kuşak</option><option value="2">2 kuşak</option><option value="3" selected>3 kuşak</option><option value="4">4 kuşak</option><option value="5">5 kuşak</option><option value="6">6 kuşak</option></select><button id="fgo">Uygula</button><button id="fgx">Tümünü kaldır</button></div>
+<button id="bDef" style="width:100%">Varsayılana dön</button><small>Kutu, içeriğe sığmazsa kendiliğinden uzar.</small></details>
+<details><summary>Alt bilgi metni (aile notu)</summary><textarea id="nt" rows="3"></textarea></details>
+<details><summary>Toplu giriş</summary>
+<div id="tg" class="mu"></div>
+<small>Her satır bir kişi. İlk satırlar hedef kişinin çocuğu olur; onların çocukları için 2 boşlukla içeri gir. Eş için “Ali + Ayşe”. İkinci eşin çocuğu için satırın başına ~2 yaz.</small>
+<textarea id="bt" rows="6" placeholder="Mehmet + Zeynep (KAYA) DEMİR&#10;  Can&#10;Elif"></textarea>
+<div class="row"><button id="bBulk">Metinden ekle</button></div>
+<div class="row"><button id="bXl">Excel’den yükle</button><button id="bTp">Örnek şablon</button></div></details>
+</aside></main>
+<button id="fab" class="p">✎ Düzenle</button>
+<div id="pc" hidden><div style="display:flex;gap:8px;align-items:flex-start"><div style="flex:1;min-width:0"><b id="pcN"></b><div id="pcI" class="mu"></div></div><button id="pcX">✕</button></div><div class="row" style="margin-top:8px"><button data-a="png">PNG</button><button data-a="pdf">PDF</button><button data-a="svg">SVG</button><button data-a="rp">Rapor</button></div><div class="row" style="margin-top:6px"><button data-a="open">Ayrı sayfada aç</button><button id="pcE" class="p">✎ Düzenle</button></div></div>
+<div id="md" hidden><div class="mb"><h3 id="mt"></h3><div id="mm"></div><div id="mx"></div><div class="row"><button id="mn">Vazgeç</button><button id="mo" class="p">Tamam</button></div></div></div><div id="ts" hidden></div>
+<div id="cm" class="dd" hidden><small id="cmt"></small><button data-a="svg">Soy ağacı: SVG</button><button data-a="png">Soy ağacı: PNG</button><button data-a="pdf">Soy ağacı: PDF</button><button data-a="rx">Rapor: Excel</button><button data-a="rp">Rapor: PDF</button><button data-a="open">Ayrı sayfada aç</button></div>
+<div id="ov"><div><h2 style="margin:0 0 6px">Sayfa yönü</h2><div class="mu">Ağaç nasıl akacak? PDF’teki gibi soldan sağa için yatay seç. Üstteki “Yön” düğmesiyle sonradan değiştirebilirsin.</div>
+<div class="row"><button data-o="1">Dikey<br><small>üstten alta</small></button><button data-o="0">Yatay<br><small>soldan sağa</small></button></div></div></div>
+<script>
+const $=s=>document.querySelector(s),sv=$('#sv'),g=$('#g'),NS='http://www.w3.org/2000/svg',GS=26,GB=44,GG=56,BR='#6b4423';
+const PALG=['#6a9e37','#9e1f83','#1f9e69','#4099b7','#b7b124','#b78b40','#64158c','#1bb7aa','#1c588c','#b7491b','#4fb724','#8c155a','#8c791c','#44379e','#158c1a','#9e1f24','#9e5017','#318c53','#8c3147','#879e17','#60179e','#379e50','#b71b62','#5524b7'];
+const NOTE0="Not: 02.06.1936'da 'Köse Ömer Oğlu' lakabı GÜNAY'a çevrilmiş.";
+const SEED={"P":[{"id":1,"ad":"Mehmet (Mamo Koca)","g":"E"},{"id":2,"ad":"Fatma (1. karısı)","of":1,"g":"K"},{"id":3,"ad":"Abize (2. karısı)","of":1,"g":"K"},{"id":4,"ad":"Atte","par":1,"pm":2,"br":1},{"id":5,"ad":"Mustafa","par":4,"g":"E"},{"id":6,"ad":"Hamdi","par":4,"g":"E"},{"id":7,"ad":"kız (isimsiz)","par":4,"g":"K"},{"id":8,"ad":"Fatma","kz":"GÜNAY","soy":"SARIOĞULLARI","par":1,"pm":2,"br":1,"g":"K"},{"id":9,"ad":"X","soy":"SARIOĞULLARI","of":8,"g":"E"},{"id":10,"ad":"Birsen","soy":"SARIOĞULLARI","par":8,"pm":9,"g":"K"},{"id":11,"ad":"Mustafa","soy":"SARIOĞULLARI","par":8,"pm":9,"g":"E"},{"id":12,"ad":"Hatice","soy":"SARIOĞULLARI","par":8,"pm":9,"g":"K"},{"id":13,"ad":"Mevlüt","soy":"GÜNAY","par":1,"pm":2,"g":"E"},{"id":14,"ad":"Fatma","of":13,"g":"K"},{"id":15,"ad":"Mehmet","soy":"GÜNAY","par":13,"pm":14,"br":1,"g":"E"},{"id":16,"ad":"Emine","soy":"GÜNAY","of":15,"g":"K"},{"id":17,"ad":"Fatma","kz":"GÜNAY","soy":"ÇİFTÇİ","par":15,"pm":16,"br":1,"g":"K"},{"id":18,"ad":"Şükrü","soy":"ÇİFTÇİ","of":17,"g":"E"},{"id":19,"ad":"Nuray","soy":"ÇİFTÇİ","par":17,"pm":18,"br":1,"g":"K"},{"id":20,"ad":"Yusuf","soy":"ÇİFTÇİ","of":19,"g":"E"},{"id":21,"ad":"Kemal","soy":"ÇİFTÇİ","par":19,"pm":20,"g":"E"},{"id":22,"ad":"Necmiye","soy":"ÇİFTÇİ","of":21,"g":"K"},{"id":23,"ad":"Bengisu","soy":"ÇİFTÇİ","par":21,"pm":22,"g":"K"},{"id":24,"ad":"Bilgesu","soy":"ÇİFTÇİ","par":21,"pm":22,"g":"K"},{"id":25,"ad":"Nilgün","kz":"ÇİFTÇİ","soy":"YILDIRIM","par":19,"pm":20,"g":"K"},{"id":26,"ad":"Yusuf","soy":"YILDIRIM","of":25,"g":"E"},{"id":27,"ad":"Aslı","kz":"YILDIRIM","soy":"SAVAŞ","par":25,"pm":26,"g":"K"},{"id":28,"ad":"Alican","soy":"SAVAŞ","of":27,"g":"E"},{"id":29,"ad":"Derin Leila","soy":"SAVAŞ","par":27,"pm":28,"g":"K"},{"id":30,"ad":"Yağmur","soy":"YILDIRIM","par":25,"pm":26,"g":"K"},{"id":31,"ad":"Sıla","soy":"YILDIRIM","par":25,"pm":26,"g":"K"},{"id":32,"ad":"Özgür","soy":"ÇİFTÇİ","par":19,"pm":20,"g":"E"},{"id":33,"ad":"Nuriye","soy":"ÇİFTÇİ","of":32,"g":"K"},{"id":34,"ad":"Nuray","soy":"ÇİFTÇİ","par":32,"pm":33,"g":"K"},{"id":35,"ad":"Yusuf","soy":"ÇİFTÇİ","par":32,"pm":33,"g":"E"},{"id":36,"ad":"Eylül","soy":"ÇİFTÇİ","par":32,"pm":33,"g":"K"},{"id":37,"ad":"Hamit","soy":"ÇİFTÇİ","par":17,"pm":18,"br":1,"g":"E"},{"id":38,"ad":"Zekiye","soy":"ÇİFTÇİ","of":37,"g":"K"},{"id":39,"ad":"Şükrü","soy":"ÇİFTÇİ","par":37,"pm":38,"g":"E"},{"id":40,"ad":"Gülseren","soy":"ÇİFTÇİ","of":39,"g":"K"},{"id":41,"ad":"Aslıhan","soy":"ÇİFTÇİ","par":39,"pm":40,"g":"K"},{"id":42,"ad":"Alperen","soy":"ÇİFTÇİ","par":39,"pm":40,"g":"E"},{"id":43,"ad":"Ayşe","kz":"ÇİFTÇİ","soy":"AŞÇI","par":37,"pm":38,"g":"K"},{"id":44,"ad":"Uğur","soy":"AŞÇI","of":43,"g":"E"},{"id":45,"ad":"Burcu","kz":"AŞÇI","soy":"GENÇOĞLU","par":43,"pm":44,"g":"K"},{"id":46,"ad":"Alperen","soy":"GENÇOĞLU","of":45,"g":"E"},{"id":47,"ad":"Ece","soy":"GENÇOĞLU","par":45,"pm":46,"g":"K"},{"id":48,"ad":"Berilsu","soy":"AŞÇI","par":43,"pm":44,"g":"K"},{"id":49,"ad":"Berkay","soy":"AŞÇI","par":43,"pm":44,"g":"E"},{"id":50,"ad":"Fatma","kz":"ÇİFTÇİ","soy":"UYAR","par":37,"pm":38,"g":"K"},{"id":51,"ad":"Muhammed","soy":"UYAR","of":50,"g":"E"},{"id":52,"ad":"Eymen Doruk","soy":"UYAR","par":50,"pm":51,"g":"E"},{"id":53,"ad":"Kadriye","soy":"ÇİFTÇİ","par":17,"pm":18,"br":1,"g":"K"},{"id":54,"ad":"Mahmut","soy":"ÇİFTÇİ","of":53,"g":"E"},{"id":55,"ad":"Barış","soy":"ÇİFTÇİ","par":53,"pm":54,"g":"E"},{"id":56,"ad":"Arzu","soy":"ÇİFTÇİ","of":55,"g":"K"},{"id":57,"ad":"Onur","soy":"ÇİFTÇİ","par":55,"pm":56,"g":"E"},{"id":58,"ad":"Arda","soy":"ÇİFTÇİ","par":55,"pm":56,"g":"E"},{"id":59,"ad":"Hatice","kz":"ÇİFTÇİ","soy":"YILDIRIM","par":53,"pm":54,"g":"K"},{"id":60,"ad":"Ömer","soy":"YILDIRIM","of":59,"g":"E"},{"id":61,"ad":"Denizkaan","soy":"YILDIRIM","par":59,"pm":60,"g":"E"},{"id":62,"ad":"Ayşe Nil","soy":"YILDIRIM","par":59,"pm":60,"g":"K"},{"id":63,"ad":"Çağan","soy":"YILDIRIM","par":59,"pm":60,"g":"E"},{"id":64,"ad":"Bedir","soy":"ÇİFTÇİ","par":17,"pm":18,"br":1,"g":"E"},{"id":65,"ad":"Ayşe","kz":"ÖKMEK","soy":"ÇİFTÇİ","of":64,"g":"K"},{"id":66,"ad":"Ece","kz":"ÇİFTÇİ","soy":"VATANSEVER","par":64,"pm":65,"g":"K"},{"id":67,"ad":"Sezgin","soy":"VATANSEVER","of":66,"g":"E"},{"id":68,"ad":"Kerem","soy":"VATANSEVER","par":66,"pm":67,"g":"E"},{"id":69,"ad":"Özge","kz":"ÇİFTÇİ","soy":"ÇOKGÜNGÖR","par":64,"pm":65,"g":"K"},{"id":70,"ad":"Anıl","soy":"ÇOKGÜNGÖR","of":69,"g":"E"},{"id":71,"ad":"Ege","soy":"ÇOKGÜNGÖR","par":69,"pm":70,"g":"E"},{"id":72,"ad":"Abbas","soy":"ÇİFTÇİ","par":17,"pm":18,"br":1,"g":"E"},{"id":73,"ad":"Emine","kz":"PALA","soy":"ÇİFTÇİ","of":72,"g":"K"},{"id":74,"ad":"Elif","kz":"ÇİFTÇİ","soy":"DALĞIN","par":72,"pm":73,"g":"K"},{"id":75,"ad":"Mehmet","soy":"DALĞIN","of":74,"g":"E"},{"id":76,"ad":"Aras","soy":"DALĞIN","par":74,"pm":75,"g":"E"},{"id":77,"ad":"Arya","soy":"DALĞIN","par":74,"pm":75,"g":"K"},{"id":78,"ad":"Emre","soy":"ÇİFTÇİ","par":72,"pm":73,"g":"E"},{"id":79,"ad":"Mevlüt","soy":"GÜNAY","par":15,"pm":16,"br":1,"g":"E"},{"id":80,"ad":"Fatma","soy":"GÜNAY","of":79,"g":"K"},{"id":81,"ad":"Zeynep","kz":"GÜNAY","soy":"YURDAKUL","par":79,"pm":80,"g":"K"},{"id":82,"ad":"Mustafa","soy":"YURDAKUL","of":81,"g":"E"},{"id":83,"ad":"Mehmet","soy":"YURDAKUL","par":81,"pm":82,"g":"E"},{"id":84,"ad":"Serap","kz":"YURDAKUL","soy":"GÜL","par":81,"pm":82,"g":"K"},{"id":85,"ad":"Muammer","soy":"GÜL","of":84,"g":"E"},{"id":86,"ad":"Ömer Yusuf","soy":"GÜL","par":84,"pm":85,"g":"E"},{"id":87,"ad":"Mehmet Akif","soy":"GÜL","par":84,"pm":85,"g":"E"},{"id":88,"ad":"Zeynep Rana","soy":"GÜL","par":84,"pm":85,"g":"K"},{"id":89,"ad":"Necdet","soy":"YURDAKUL","par":81,"pm":82,"g":"E"},{"id":90,"ad":"Necmi","soy":"YURDAKUL","par":81,"pm":82,"g":"E"},{"id":91,"ad":"Mehmet","soy":"GÜNAY","par":79,"pm":80,"g":"E"},{"id":92,"ad":"Cemile","kz":"ŞİMŞEK","soy":"GÜNAY","of":91,"g":"K"},{"id":93,"ad":"Timur","soy":"GÜNAY","par":91,"pm":92,"g":"E"},{"id":94,"ad":"Fatma","kz":"GÜNAY","soy":"İBEK","par":79,"pm":80,"g":"K"},{"id":95,"ad":"Süleyman","soy":"İBEK","of":94,"g":"E"},{"id":96,"ad":"Elif","soy":"İBEK","par":94,"pm":95,"g":"K"},{"id":97,"ad":"Selim","soy":"İBEK","par":94,"pm":95,"g":"E"},{"id":98,"ad":"Ziynet","kz":"GÜNAY","soy":"ÇETİNKAYA","par":79,"pm":80,"g":"K"},{"id":99,"ad":"Hüseyin","soy":"ÇETİNKAYA","of":98,"g":"E"},{"id":100,"ad":"Serkan","soy":"ÇETİNKAYA","par":98,"pm":99,"g":"E"},{"id":101,"ad":"Nuriye","soy":"ÇETİNKAYA","par":98,"pm":99,"g":"K"},{"id":102,"ad":"Süleyman","soy":"ÇETİNKAYA","par":98,"pm":99,"g":"E"},{"id":103,"ad":"Nimet","kz":"GÜNAY","soy":"ÇETİNKAYA","par":79,"pm":80,"g":"K"},{"id":104,"ad":"Ömer","soy":"ÇETİNKAYA","of":103,"g":"E"},{"id":105,"ad":"Funda","soy":"ÇETİNKAYA","par":103,"pm":104,"g":"K"},{"id":106,"ad":"Fatih","soy":"ÇETİNKAYA","par":103,"pm":104,"g":"E"},{"id":107,"ad":"Rabia","soy":"ÇETİNKAYA","par":103,"pm":104,"g":"K"},{"id":108,"ad":"Murat","soy":"GÜNAY","par":79,"pm":80,"g":"E"},{"id":109,"ad":"Ayşe","kz":"APALAN","soy":"GÜNAY","of":108,"g":"K"},{"id":110,"ad":"Hilal","soy":"GÜNAY","par":108,"pm":109,"g":"K"},{"id":111,"ad":"Özlem","soy":"GÜNAY","par":108,"pm":109,"g":"K"},{"id":112,"ad":"Yağmur Fatma","soy":"GÜNAY","par":108,"pm":109,"g":"K"},{"id":113,"ad":"Şehriban","kz":"GÜNAY","soy":"CANPOLAT","par":15,"pm":16,"br":1,"g":"K"},{"id":114,"ad":"?","soy":"CANPOLAT","of":113,"g":"E"},{"id":115,"ad":"Şahin","soy":"CANPOLAT","par":113,"pm":114,"g":"E"},{"id":116,"ad":"Muzaffer","soy":"CANPOLAT","par":113,"pm":114,"g":"E"},{"id":117,"ad":"Bahri","soy":"GÜNAY","par":15,"pm":16,"br":1,"g":"E"},{"id":118,"ad":"Müesser","soy":"GÜNAY","par":117,"g":"K"},{"id":119,"ad":"Mehmet","soy":"GÜNAY","par":117,"g":"E"},{"id":120,"ad":"Leyla","soy":"GÜNAY","par":117,"g":"K"},{"id":121,"ad":"Mustafa","soy":"GÜNAY","par":117,"g":"E"},{"id":122,"ad":"Emine","soy":"GÜNAY","par":117,"g":"K"},{"id":123,"ad":"İsmet","kz":"GÜNAY","soy":"SARAY","par":15,"pm":16,"br":1,"g":"K"},{"id":124,"ad":"Turan","soy":"SARAY","of":123,"g":"E"},{"id":125,"ad":"Hasan","soy":"SARAY","par":123,"pm":124,"g":"E"},{"id":126,"ad":"Mehmet","soy":"SARAY","par":123,"pm":124,"g":"E"},{"id":127,"ad":"Erdoğan","soy":"SARAY","par":123,"pm":124,"g":"E"},{"id":128,"ad":"Bedriye","soy":"SARAY","par":123,"pm":124,"g":"K"},{"id":129,"ad":"Mustafa","soy":"SARAY","par":123,"pm":124,"g":"E"},{"id":130,"ad":"Beyhan","kz":"GÜNAY","soy":"KAYA","par":15,"pm":16,"br":1,"g":"K"},{"id":131,"ad":"Bekir","soy":"KAYA","of":130,"g":"E"},{"id":132,"ad":"Fatma","kz":"KAYA","soy":"TAŞTAN","par":130,"pm":131,"g":"K"},{"id":133,"ad":"Erden","soy":"KAYA","par":130,"pm":131,"g":"E"},{"id":134,"ad":"Suat","soy":"KAYA","par":130,"pm":131,"g":"E"},{"id":135,"ad":"Hatice","soy":"KAYA","par":130,"pm":131,"g":"K"},{"id":136,"ad":"Emine","kz":"KAYA","soy":"BERKTAŞ","par":130,"pm":131,"g":"K"},{"id":137,"ad":"Fadime","kz":"KAYA","soy":"DAĞ","par":130,"pm":131,"g":"K"},{"id":138,"ad":"Veysel","soy":"KAYA","par":130,"pm":131,"g":"E"},{"id":139,"ad":"Ali","soy":"GÜNAY","par":13,"pm":14,"br":1,"g":"E"},{"id":140,"ad":"Fatma","soy":"GÜNAY","of":139,"g":"K"},{"id":141,"ad":"Zeki","soy":"GÜNAY","par":139,"pm":140,"g":"E"},{"id":142,"ad":"Fahriye","kz":"KÖKEY","soy":"GÜNAY","of":141,"g":"K"},{"id":143,"ad":"Sertaç","soy":"GÜNAY","par":141,"pm":142,"g":"E"},{"id":144,"ad":"Tülin","kz":"ATA","soy":"GÜNAY","of":143,"g":"K"},{"id":145,"ad":"Sercan","soy":"GÜNAY","par":143,"pm":144,"g":"E"},{"id":146,"ad":"Serhan","soy":"GÜNAY","par":143,"pm":144,"g":"E"},{"id":147,"ad":"Mehmet Nuri","soy":"GÜNAY","par":141,"pm":142,"g":"E"},{"id":148,"ad":"Sevim","kz":"OK","soy":"GÜNAY","of":147,"g":"K"},{"id":149,"ad":"Serhat","soy":"GÜNAY","par":147,"pm":148,"g":"E"},{"id":150,"ad":"Elif","soy":"GÜNAY","par":147,"pm":148,"g":"K"},{"id":151,"ad":"Vehbi Erbay","soy":"GÜNAY","par":141,"pm":142,"g":"E"},{"id":152,"ad":"Zehra","kz":"KARABULUT","soy":"GÜNAY","of":151,"g":"K"},{"id":153,"ad":"Serbay","soy":"GÜNAY","par":151,"pm":152,"g":"E"},{"id":154,"ad":"Fatma","kz":"GÜNAY","soy":"KAHYA","par":141,"pm":142,"g":"K"},{"id":155,"ad":"Mustafa","soy":"KAHYA","of":154,"g":"E"},{"id":156,"ad":"Batuhan","soy":"KAHYA","par":154,"pm":155,"g":"E"},{"id":157,"ad":"Vildan","kz":"GÜNAY","soy":"ÖZBİLEK","par":141,"pm":142,"g":"K"},{"id":158,"ad":"Bahri","soy":"ÖZBİLEK","of":157,"g":"E"},{"id":159,"ad":"Yusufcan","soy":"ÖZBİLEK","par":157,"pm":158,"g":"E"},{"id":160,"ad":"Serdar","soy":"GÜNAY","par":141,"pm":142,"g":"E"},{"id":161,"ad":"Özlem","kz":"KÜÇÜKOĞLU","soy":"GÜNAY","of":160,"g":"K"},{"id":162,"ad":"Ahmet","soy":"GÜNAY","par":139,"pm":140,"g":"E"},{"id":163,"ad":"Saadet","kz":"KÖSE","soy":"GÜNAY","of":162,"g":"K"},{"id":164,"ad":"Tülay","kz":"GÜNAY","soy":"ÇOLPAN","par":162,"pm":163,"g":"K"},{"id":165,"ad":"Serdar","soy":"ÇOLPAN","of":164,"g":"E"},{"id":166,"ad":"Burcu","soy":"ÇOLPAN","par":164,"pm":165,"g":"K"},{"id":167,"ad":"Cem","soy":"ÇOLPAN","par":164,"pm":165,"g":"E"},{"id":168,"ad":"Oktay","soy":"GÜNAY","par":162,"pm":163,"g":"E"},{"id":169,"ad":"Semra","kz":"DÖNMEZ","soy":"GÜNAY","of":168,"g":"K"},{"id":170,"ad":"Gökay","soy":"GÜNAY","par":168,"pm":169,"g":"E"},{"id":171,"ad":"Nuray","kz":"GÜNAY","soy":"ÇELİKTİR","par":162,"pm":163,"g":"K"},{"id":172,"ad":"Özcan","soy":"ÇELİKTİR","of":171,"g":"E"},{"id":173,"ad":"Yiğit","soy":"ÇELİKTİR","par":171,"pm":172,"g":"E"},{"id":174,"ad":"Yağız","soy":"ÇELİKTİR","par":171,"pm":172,"g":"E"},{"id":175,"ad":"Şinasi","soy":"GÜNAY","par":139,"pm":140,"g":"E"},{"id":176,"ad":"Ayşe","soy":"GÜNAY","of":175,"g":"K"},{"id":177,"ad":"Aynur","kz":"GÜNAY","soy":"KANPALTA","par":175,"pm":176,"g":"K"},{"id":178,"ad":"Gökhan","soy":"KANPALTA","of":177,"g":"E"},{"id":179,"ad":"Mahmut Can","soy":"KANPALTA","par":177,"pm":178,"g":"E"},{"id":180,"ad":"Aysun","soy":"GÜNAY","par":175,"pm":176,"g":"K"},{"id":181,"ad":"Berrin (GÜNAY)","par":175,"pm":176,"g":"K"},{"id":182,"ad":"Bora","of":181,"g":"E"},{"id":183,"ad":"Fazıl","soy":"GÜNAY","par":139,"pm":140,"g":"E"},{"id":184,"ad":"Türkan","kz":"KÖKEY","soy":"GÜNAY","of":183,"g":"K"},{"id":185,"ad":"Mualla","kz":"GÜNAY","soy":"MOĞULKOÇ","par":183,"pm":184,"g":"K"},{"id":186,"ad":"Rahmi","soy":"MOĞULKOÇ","of":185,"g":"E"},{"id":187,"ad":"Nihal","soy":"MOĞULKOÇ","par":185,"pm":186,"g":"K"},{"id":188,"ad":"Fazıl","soy":"MOĞULKOÇ","par":185,"pm":186,"g":"E"},{"id":189,"ad":"Ayşe","soy":"GÜNAY","par":183,"pm":184,"g":"K"},{"id":190,"ad":"Eyyüp","soy":"GÜNAY","par":183,"pm":184,"g":"E"},{"id":191,"ad":"Keziban","kz":"GÜNAY","soy":"ÇELİK","par":13,"pm":14,"br":1,"g":"K"},{"id":192,"ad":"Ahmet","soy":"ÇELİK","of":191,"g":"E"},{"id":193,"ad":"Hatice","soy":"ÇELİK","par":191,"pm":192,"g":"K"},{"id":194,"ad":"Hulusi","par":193,"g":"E"},{"id":195,"ad":"Kuddisi","par":193,"g":"E"},{"id":196,"ad":"Zeynep","par":193,"g":"K"},{"id":197,"ad":"Zeynep","soy":"ÇELİK","par":191,"pm":192,"g":"K"},{"id":198,"ad":"Hasan Hüseyin","soy":"ÇELİK","par":191,"pm":192,"g":"E"},{"id":199,"ad":"Zeynep","soy":"ÇELİK","par":198,"g":"K"},{"id":200,"ad":"Dilek","soy":"ÇELİK","par":198,"g":"K"},{"id":201,"ad":"3 kız (isimsiz)","par":198,"g":"K"},{"id":202,"ad":"Ali","soy":"ÇELİK","par":191,"pm":192,"g":"E"},{"id":203,"ad":"Nazife","soy":"ÇELİK","of":202,"g":"K"},{"id":204,"ad":"Murat","soy":"ÇELİK","par":202,"pm":203,"g":"E"},{"id":205,"ad":"Mahmut","soy":"ÇELİK","par":202,"pm":203,"g":"E"},{"id":206,"ad":"Şule","soy":"ÇELİK","par":202,"pm":203,"g":"K"},{"id":207,"ad":"Cem","soy":"ÇELİK","par":202,"pm":203,"g":"E"},{"id":208,"ad":"Mehmet","soy":"ÇELİK","par":191,"pm":192,"g":"E"},{"id":209,"ad":"Sıdıka","soy":"ÇELİK","of":208,"g":"K"},{"id":210,"ad":"Ahmet","soy":"ÇELİK","par":208,"pm":209,"g":"E"},{"id":211,"ad":"Metin","soy":"ÇELİK","par":208,"pm":209,"g":"E"},{"id":212,"ad":"kız (isimsiz)","par":208,"pm":209,"g":"K"},{"id":213,"ad":"Mahmut","soy":"GÜNAY","par":13,"pm":14,"br":1,"g":"E"},{"id":214,"ad":"Fatma","kz":"YÖRÜK","soy":"GÜNAY","of":213,"g":"K"},{"id":215,"ad":"Nadire","kz":"GÜNAY","soy":"TUNCER","par":213,"pm":214,"g":"K"},{"id":216,"ad":"Ali","soy":"TUNCER","of":215,"g":"E"},{"id":217,"ad":"Gültekin","soy":"TUNCER","par":215,"pm":216,"g":"E"},{"id":218,"ad":"Serpil","soy":"TUNCER","of":217,"g":"K"},{"id":219,"ad":"Yağmur","soy":"TUNCER","par":217,"pm":218,"g":"K"},{"id":220,"ad":"Ertekin","soy":"TUNCER","par":215,"pm":216,"g":"E"},{"id":221,"ad":"Aynur","soy":"TUNCER","of":220,"g":"K"},{"id":222,"ad":"Ali Kemal","soy":"TUNCER","par":220,"pm":221,"g":"E"},{"id":223,"ad":"Muhammet","soy":"TUNCER","par":220,"pm":221,"g":"E"},{"id":224,"ad":"Selahattin","soy":"TUNCER","par":215,"pm":216,"g":"E"},{"id":225,"ad":"Hatice","kz":"ÖZSOY","soy":"TUNCER","of":224,"g":"K"},{"id":226,"ad":"Zehra","soy":"TUNCER","par":224,"pm":225,"g":"K"},{"id":227,"ad":"Zeynep","soy":"TUNCER","par":224,"pm":225,"g":"K"},{"id":228,"ad":"Metin","soy":"GÜNAY","par":213,"pm":214,"g":"E"},{"id":229,"ad":"Emine","kz":"KARACA","soy":"GÜNAY","of":228,"g":"K"},{"id":230,"ad":"Nehir","soy":"GÜNAY","par":228,"pm":229,"g":"K"},{"id":231,"ad":"Fırat","soy":"GÜNAY","par":228,"pm":229,"g":"E"},{"id":232,"ad":"Kezban","kz":"EKERCAN","soy":"GÜNAY","of":231,"g":"K"},{"id":233,"ad":"Günce","soy":"GÜNAY","par":231,"pm":232,"g":"K"},{"id":234,"ad":"Yankı","soy":"GÜNAY","par":231,"pm":232,"g":"E"},{"id":235,"ad":"Mahmut","soy":"GÜNAY","par":13,"pm":14,"br":1,"g":"E"},{"id":236,"ad":"Sabriye","kz":"ÇELİK","soy":"GÜNAY","of":235,"g":"K"},{"id":237,"ad":"Gülcan","kz":"GÜNAY","soy":"YILMAZ","par":235,"pm":236,"g":"K"},{"id":238,"ad":"Atilla Selçuk","soy":"YILMAZ","of":237,"g":"E"},{"id":239,"ad":"Başak","kz":"YILMAZ","soy":"GÖKALP","par":237,"pm":238,"g":"K"},{"id":240,"ad":"Ekrem Ziya","soy":"GÖKALP","of":239,"g":"E"},{"id":241,"ad":"Deniz","soy":"GÖKALP","par":239,"pm":240},{"id":242,"ad":"Barış","soy":"YILMAZ","par":237,"pm":238,"g":"E"},{"id":243,"ad":"Tuğçe","of":242,"g":"K"},{"id":244,"ad":"Yaz","soy":"YILMAZ","par":242,"pm":243,"g":"K"},{"id":245,"ad":"Kadir","soy":"GÜNAY","par":235,"pm":236,"g":"E"},{"id":246,"ad":"Hamide","kz":"ÖZDEMİR","soy":"GÜNAY","of":245,"g":"K"},{"id":247,"ad":"Deniz","kz":"GÜNAY","soy":"DEREBAŞI","par":245,"pm":246,"g":"K"},{"id":248,"ad":"Ersin","soy":"DEREBAŞI","of":247,"g":"E"},{"id":249,"ad":"Defne","soy":"DEREBAŞI","par":247,"pm":248,"g":"K"},{"id":250,"ad":"Doğa","soy":"DEREBAŞI","par":247,"pm":248},{"id":251,"ad":"Damla","kz":"GÜNAY","soy":"ERGİN","par":245,"pm":246,"g":"K"},{"id":252,"ad":"Göktuğ","soy":"ERGİN","of":251,"g":"E"},{"id":253,"ad":"Osman","soy":"GÜNAY","par":1,"pm":2,"br":1,"g":"E"},{"id":254,"ad":"Muhsin Gültekin","soy":"GÜNAY","par":253,"g":"E"},{"id":255,"ad":"Ahmet","soy":"GÜNAY","par":254,"g":"E"},{"id":256,"ad":"Muarrem","soy":"GÜNAY","par":254,"g":"E"},{"id":257,"ad":"Bekir","soy":"GÜNAY","par":254,"g":"E"},{"id":258,"ad":"Meryem","soy":"GÜNAY","par":254,"g":"K"},{"id":259,"ad":"erkek (isimsiz)","par":254,"g":"E"},{"id":260,"ad":"Eşo Bibi","par":253,"g":"K"},{"id":261,"ad":"Ahmet","par":260,"g":"E"},{"id":262,"ad":"Emrah","par":260,"g":"E"},{"id":263,"ad":"erkek (isimsiz)","par":260,"g":"E"},{"id":264,"ad":"2 kız (isimsiz)","par":260,"g":"K"},{"id":265,"ad":"? (ad görünmüyor)","par":253},{"id":266,"ad":"Hafız Emmi","par":1,"pm":3,"br":1,"g":"E"},{"id":267,"ad":"1. karısı (isimsiz)","of":266,"g":"K"},{"id":268,"ad":"Rüştü","par":266,"pm":267,"g":"E"},{"id":269,"ad":"Müslüm","par":266,"pm":267,"g":"E"},{"id":270,"ad":"Hafız Emmi","par":1,"pm":3,"br":1,"g":"E"},{"id":271,"ad":"2. karısı (isimsiz)","of":270,"g":"K"},{"id":272,"ad":"Ömer","par":270,"pm":271,"g":"E"},{"id":273,"ad":"Necati","par":270,"pm":271,"g":"E"},{"id":274,"ad":"Muhammed","par":270,"pm":271,"g":"E"}],"nid":275};
+const BXCSS='.ln{fill:none;stroke:#6b4423}.ln.cp{stroke:#b0413e}.heart{fill:#b0413e;font-size:14px;text-anchor:middle;dominant-baseline:central;paint-order:stroke;stroke:#fbf5e6;stroke-width:5px;pointer-events:none}.fl{font-style:italic;font-weight:700;font-family:Georgia,serif;pointer-events:none}.bx rect{fill:#fff}.bx.E rect{fill:#eef4fb}.bx.K rect{fill:#fdeef2}.bx.sp rect{fill:#f6eedd}.bx.sp.E rect{fill:#e4ecf5}.bx.sp.K rect{fill:#f7e4ea}.bx.u rect{fill:#f1ede4;stroke-dasharray:5 4}.bx.s rect{stroke-width:4.5}.bx text{fill:#3d2610;text-anchor:middle;font-family:Georgia,serif;pointer-events:none}';
+document.head.appendChild(Object.assign(document.createElement('style'),{textContent:BXCSS}));
+const DEF={W:170,H:56,F:13,sp:'l',lw:2,bw:2.2,title:1,foot:1,fs:14,fl:1,show:{d:1,k:0,y:0,t:0,i:0,f:0}};
+let cfg=JSON.parse(JSON.stringify(DEF)),hd={t:'Günay Soy Ağacı',s:'',ad:'',wa:'',tel:'',ig:'',fb:''},SUB=null,note='',lastPos={},GC={},P=[],sel=null,V=true,nid=1,view={x:0,y:0,k:1},pan=null,bounds={x:0,y:0,w:1,h:1},has=false,qi=0,BH=56;
+function load(s){P=s.P;nid=s.nid;V=s.V!==false;note=s.note||'';cfg={...DEF,...(s.cfg||{}),show:{...DEF.show,...((s.cfg||{}).show||{})}};if(s.ver!==3)cfg.sp='l';if(s.hd)hd={...hd,...s.hd}}
+const sm=location.hash.match(/sub=(\w+)/);if(sm)SUB='soy3-sub-'+sm[1];
+try{const s=JSON.parse(localStorage.getItem(SUB||'soy3')||(SUB?null:localStorage.getItem('soy2'))||'null');if(s&&s.P){load(s);has=true}}catch(e){}
+let hist=[],hi=-1;
+const updUn=()=>{$('#bUn').disabled=hi<1;$('#bRe').disabled=hi>=hist.length-1};
+function snap(tag){const s=JSON.stringify({P,nid,note}),t=Date.now();if(hi>=0&&hist[hi].s===s)return;
+ if(hi>=0&&tag&&hist[hi].tag===tag&&t-hist[hi].t<1200)hist[hi]={s,tag,t};else{hist=hist.slice(0,hi+1);hist.push({s,tag,t});hi=hist.length-1;if(hist.length>100){hist.shift();hi--}}updUn()}
+const store=()=>{try{localStorage.setItem(SUB||'soy3',JSON.stringify({ver:3,P,nid,V,note,cfg,hd}))}catch(e){}};
+const save=tag=>{snap(tag);store()};
+function undo(d){const j=hi+d;if(j<0||j>=hist.length)return;hi=j;const o=JSON.parse(hist[hi].s);P=o.P;nid=o.nid;note=o.note;if(!by(sel))sel=null;store();keep(()=>{render();side()});showFt();updUn()}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const by=id=>P.find(p=>p.id===id),spsOf=p=>P.filter(q=>q.of===p.id),kidsOf=p=>P.filter(c=>c.par===p.id),blood=p=>p.of?by(p.of):p;
+const descs=p=>kidsOf(p).reduce((a,c)=>a+1+descs(c),0);
+const U=t=>t===t.toLocaleUpperCase('tr')&&/[A-ZÇĞİÖŞÜ?]/.test(t)&&!/[()0-9]/.test(t);
+function split(s){s=s.trim();let m=s.match(/^(.*?)\s*\(([^()]+)\)\s+(\S+)$/);
+ if(m&&U(m[2])&&U(m[3]))return{ad:m[1],kz:m[2],soy:m[3]};
+ m=s.match(/^(.*\S)\s+(\S+)$/);if(m&&U(m[2]))return{ad:m[1],soy:m[2],kz:''};return{ad:s,soy:'',kz:''}}
+const nm=p=>p.ad+(p.soy?(p.kz?' ('+p.kz+')':'')+' '+p.soy:'');
+function mig(A){const m=Object.fromEntries(A.map(p=>[p.id,p]));A.forEach(p=>{if(p.name!==undefined){Object.assign(p,split(p.name));delete p.name}});
+ A.forEach(p=>{if(p.sp){const q=m[p.sp];if(q&&(p.par||(!q.par&&p.id<q.id)))q.of=p.id;delete p.sp}});
+ A.forEach(c=>{const o=c.par&&m[c.par];if(o&&o.of){c.pm=c.par;c.par=o.of}})}
+const add=o=>{const p={id:nid++,ad:'',soy:'',kz:'',g:'',b:'',d:'',...o};P.push(p);return p};
+function addSp(p,v){const b=blood(p);if(spsOf(b).length>=2){toast('En fazla 2 eş eklenebilir.');return}return add({...split(v),of:b.id,g:b.g==='E'?'K':b.g==='K'?'E':''})}
+function addChild(p,v){const b=blood(p),ss=spsOf(b);const pm=p.of?p.id:ss.length===1?ss[0].id:(+$('#pm').value||null);return add({...split(v),par:b.id,pm})}
+async function del(id){const p=by(id);if(!p)return;const rm=new Set([id]);
+ if(!p.of){const w=q=>{spsOf(q).forEach(s=>rm.add(s.id));kidsOf(q).forEach(c=>{rm.add(c.id);w(c)})};w(p)}
+ if(rm.size>1&&!await ask('Kişiyi sil',rm.size+' kişi silinecek (eşler ve soyu dahil). Yanlışlıkla silersen ↶ Geri ile döndürebilirsin.','Sil'))return;
+ P=P.filter(q=>!rm.has(q.id));P.forEach(q=>{if(q.pm&&!by(q.pm))q.pm=null});sel=null;changed()}
+const cx=document.createElement('canvas').getContext('2d');
+function wrap(t,fs,w,bd){cx.font=(bd?'bold ':'')+fs+'px Georgia,serif';const L=[];let c='';for(const x of t.split(' ')){const n=c?c+' '+x:x;if(c&&cx.measureText(n).width>w){L.push(c);c=x}else c=n}L.push(c);return L}
+function tl(p){const fs=cfg.F,w=cfg.W-14,s=cfg.show,L=wrap(nm(p),fs,w,1).slice(0,3).map(t=>({t,b:1,s:fs})),I=[];
+ if(s.d&&(p.b||p.d))I.push((p.b||'?')+' – '+(p.d||''));if(s.k&&p.k)I.push('Kütük: '+p.k);if(s.y&&p.y)I.push(p.y);if(s.t&&p.t)I.push('Tel: '+p.t);if(s.i&&p.i)I.push('IG: '+p.i);if(s.f&&p.f)I.push('FB: '+p.f);
+ I.forEach(t=>wrap(t,fs-2,w,0).slice(0,2).forEach(x=>L.push({t:x,b:0,s:fs-2})));return L}
+const lh=L=>L.reduce((a,l)=>a+l.s*1.25,0)+14;
+function colors(){const m={};let ci=0;const w=(p,pc)=>{const ks=kidsOf(p),c=p.col||(ks.length?PALG[ci++%PALG.length]:pc||BR);m[p.id]=c;ks.forEach(k=>w(k,c))};P.filter(p=>!p.par&&!p.of).forEach(p=>w(p,null));return m}
+function layout(rootId){
+ const seen=new Set(),GBv=40+cfg.F,B=V?cfg.W:BH,D=V?BH:cfg.W,pos={},links=[],frames=[],hr=[];
+ const mk=(p,last,pc)=>{if(seen.has(p.id))return null;seen.add(p.id);const ss=spsOf(p);ss.forEach(s=>seen.add(s.id));
+  const up=cfg.sp==='a'||(cfg.sp==='l'&&last),u=ss.length==2?[ss[0],p,ss[1]]:ss.length==1?(up?[ss[0],p]:[p,ss[0]]):[p],n={p,u,ss,col:GC[p.id],fcol:pc||GC[p.id],ch:[]};
+  const key=k=>{const i=ss.findIndex(s=>s.id===k.pm);return i<0?9:i},ks=kidsOf(p).sort((a,b)=>key(a)-key(b));
+  ks.forEach((k,i)=>{const m=mk(k,ks.length>1&&i===ks.length-1,GC[p.id]);if(m)n.ch.push(m)});
+  n.ub=u.length*B+(u.length-1)*GS;n.cs=n.ch.reduce((a,m)=>a+m.w,0)+Math.max(0,n.ch.length-1)*GBv;n.w=Math.max(n.ub,n.cs);n.h=1+Math.max(0,...n.ch.map(m=>m.h));return n};
+ const place=(n,b0,d)=>{const c=b0+n.w/2,s0=c-n.ub/2,bi=n.u.indexOf(n.p),gp={};
+  n.u.forEach((q,i)=>{pos[q.id]=[s0+i*(B+GS),d];if(q!==n.p){const j=Math.min(i,bi),gc=s0+(j+1)*B+j*GS+GS/2;gp[q.id]=gc;hr.push([gc,d+D/2]);links.push({cp:1,pts:[[gc-GS/2,d+D/2],[gc+GS/2,d+D/2]]})}});
+  let cb=b0+(n.w-n.cs)/2;
+  n.ch.forEach(m=>{place(m,cb,d+D+GG);cb+=m.w+GBv;const bc=pos[m.p.id][0]+B/2,k=m.p.pm&&gp[m.p.pm]!=null?gp[m.p.pm]:n.ss.length==1?gp[n.ss[0].id]:pos[n.p.id][0]+B/2;
+   links.push({col:n.col,pts:[[k,d+D],[k,d+D+GG/2],[bc,d+D+GG/2],[bc,d+D+GG]]})});
+  n.bb=[s0,d,s0+n.ub,d+D];n.ch.forEach(m=>{n.bb=[Math.min(n.bb[0],m.bb[0]),Math.min(n.bb[1],m.bb[1]),Math.max(n.bb[2],m.bb[2]),Math.max(n.bb[3],m.bb[3])]});
+  if(n.p.br)frames.push(n)};
+ const roots=rootId!=null?[mk(blood(by(rootId)),false)]:P.filter(p=>!p.par&&!p.of).map(p=>mk(p,false)).filter(Boolean);
+ let b=0;roots.forEach(r=>{place(r,b,0);b+=r.w+GBv*2});return{pos,links,frames,hr}}
+const el=(t,a,x)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;return e};
+function draw(gr,rootId,inter){
+ BH=Math.max(cfg.H,...P.map(p=>lh(tl(p))));GC=colors();
+ const{pos,links,frames,hr}=layout(rootId);if(inter)lastPos=pos;gr.innerHTML='';
+ const xy=([b,d])=>V?b+','+d:d+','+b,W=cfg.W;let X1=1e9,Y1=1e9,X2=-1e9,Y2=-1e9;
+ const ext=(x,y,w,h)=>{X1=Math.min(X1,x);Y1=Math.min(Y1,y);X2=Math.max(X2,x+w);Y2=Math.max(Y2,y+h)};
+ frames.sort((a,b)=>b.h-a.h).forEach(n=>{const[b1,d1,b2,d2]=n.bb,pd=6+3*Math.min(n.h,3),c=n.fcol,ft=cfg.fl?cfg.F+4:0,x=(V?b1:d1)-pd,y=(V?d1:b1)-pd-ft,w=(V?b2-b1:d2-d1)+2*pd,h=(V?d2-d1:b2-b1)+2*pd+ft;
+  gr.appendChild(el('rect',{x,y,width:w,height:h,rx:14,fill:c,'fill-opacity':.1,stroke:c,'stroke-width':2}));
+  if(cfg.fl)gr.appendChild(el('text',{x:x+10,y:y+cfg.F+1,class:'fl','font-size':cfg.F,fill:c},n.p.bl||nm(n.p)+' kolu'));ext(x,y,w,h)});
+ links.forEach(l=>gr.appendChild(el('path',{d:'M'+l.pts.map(xy).join('L'),class:'ln'+(l.cp?' cp':''),style:l.col&&!l.cp?'stroke:'+l.col:'','stroke-width':cfg.lw})));
+ hr.forEach(h=>{const[x,y]=V?h:[h[1],h[0]];gr.appendChild(el('text',{x,y,class:'heart'},'♥'))});
+ P.forEach(p=>{const q=pos[p.id];if(!q)return;const x=V?q[0]:q[1],y=V?q[1]:q[0];ext(x,y,W,BH);
+  const un=/\(isimsiz\)|görünmüyor/.test(p.ad)||p.ad==='?'&&!p.soy;
+  const bx=el('g',{class:'bx '+(p.g||'N')+(p.of?' sp':'')+(un?' u':'')+(inter&&p.id===sel?' s':''),'data-id':p.id});bx.appendChild(el('title',{},nm(p)));
+  bx.appendChild(el('rect',{x,y,width:W,height:BH,rx:10,'stroke-width':cfg.bw,stroke:p.of||un?(un?'#8a8a8a':BR):GC[p.id]}));
+  const L=tl(p);let yy=y+(BH-(lh(L)-14))/2;L.forEach(l=>{yy+=l.s*1.25;bx.appendChild(el('text',{x:x+W/2,y:yy-l.s*.25,'font-size':l.s,'font-weight':l.b?700:400,style:l.b?'':'opacity:.75'},l.t))});
+  if(inter){bx.oncontextmenu=e=>{e.preventDefault();e.stopPropagation();sel=p.id;render();side();showCm(e.clientX,e.clientY)}}gr.appendChild(bx)});
+ return X1>1e8?{x:0,y:0,w:1,h:1}:{x:X1,y:Y1,w:X2-X1,h:Y2-Y1}}
+function render(){bounds=draw(g,null,true);$('#empty').hidden=P.length>0;$('#bOr').textContent='Yön: '+(V?'Dikey':'Yatay')+' ⇄'}
+const apply=()=>g.setAttribute('transform',`translate(${view.x},${view.y}) scale(${view.k})`);
+function fit(){const r=sv.getBoundingClientRect(),k=Math.max(.02,Math.min(1.2,(r.width-60)/bounds.w,(r.height-60)/bounds.h));
+ view.k=k;view.x=(r.width-bounds.w*k)/2-bounds.x*k;view.y=(r.height-bounds.h*k)/2-bounds.y*k;apply()}
+function zoom(f,cx,cy){const r=sv.getBoundingClientRect();cx=cx??r.width/2;cy=cy??r.height/2;view.x=cx-(cx-view.x)*f;view.y=cy-(cy-view.y)*f;view.k*=f;apply()}
+const scr=id=>{const q=lastPos[id];if(!q)return;return[(V?q[0]:q[1])*view.k+view.x,(V?q[1]:q[0])*view.k+view.y]};
+function anchor(){if(by(sel)&&lastPos[sel])return sel;const r=sv.getBoundingClientRect();let best=null,bd=1e18;for(const id in lastPos){const s=scr(+id),d=(s[0]-r.width/2)**2+(s[1]-r.height/2)**2;if(d<bd){bd=d;best=+id}}return best}
+function keep(fn){const id=anchor(),a=id&&scr(id);fn();const b=id&&scr(id);if(a&&b){view.x+=a[0]-b[0];view.y+=a[1]-b[1];apply()}}
+function goTo(id){const q=lastPos[id];if(!q)return;if(view.k<.6)view.k=1;const r=sv.getBoundingClientRect(),x=V?q[0]:q[1],y=V?q[1]:q[0];view.x=r.width/2-(x+cfg.W/2)*view.k;view.y=r.height/2-(y+BH/2)*view.k;apply()}
+const FL=[['ad','Ad'],['soy','Soyad'],['kz','Kızlık soyadı'],['b','Doğum'],['d','Ölüm'],['k','Kütük'],['y','Yaşadığı yer'],['t','Telefon'],['i','Instagram'],['f','Facebook']];
+$('#flds').innerHTML=FL.map(([k,l])=>`<label>${l}<input data-k="${k}"></label>`).join('');
+const HF=[['t','Başlık'],['ad','Hazırlayan (yönetici) adı'],['s','Açıklama (ör. … tarafından hazırlanmıştır)'],['wa','WhatsApp numarası'],['tel','Telefon'],['ig','Instagram (@kullanıcı ya da link)'],['fb','Facebook (kullanıcı ya da link)']];
+$('#hf').innerHTML=HF.map(([k,l])=>`<label>${l}<input data-h="${k}"></label>`).join('');
+const SH=[['d','Doğum/ölüm yılı'],['k','Kütük'],['y','Yaşadığı yer'],['t','Telefon'],['i','Instagram'],['f','Facebook']];
+$('#shw').innerHTML='<small>Şemada göster:</small>'+SH.map(([k,l])=>`<label class="ck"><input type="checkbox" data-s="${k}"> ${l}</label>`).join('');
+const IC={wa:'<circle cx="10" cy="10" r="10" fill="#25D366"/><path d="M10 4.4a5.6 5.6 0 00-4.8 8.5l-.8 2.7 2.8-.8A5.6 5.6 0 1010 4.4z" fill="#fff"/><path d="M8.2 7.6c.1 1.8 1.9 3.8 3.8 4l.9-.9-1.3-.8-.5.5c-.6-.2-1.4-1-1.6-1.6l.5-.5-.7-1.3z" fill="#25D366"/>',
+ig:'<rect x="2" y="2" width="16" height="16" rx="5" fill="none" stroke="#d62976" stroke-width="1.8"/><circle cx="10" cy="10" r="3.6" fill="none" stroke="#d62976" stroke-width="1.8"/><circle cx="14.6" cy="5.4" r="1.1" fill="#d62976"/>',
+fb:'<circle cx="10" cy="10" r="10" fill="#1877F2"/><path d="M11.2 16v-5.2H13l.3-2.1h-2.1V7.4c0-.6.2-1 1-1h1.2V4.6c-.2 0-.9-.1-1.700-.1-1.700 0-2.800 1-2.800 2.900v1.400H6.900v2.100h1.900V16z" fill="#fff"/>',
+tel:'<circle cx="10" cy="10" r="10" fill="#3d7a5a"/><path d="M6.500 5.500l1.600-.3 1 2.300-1 .9c.5 1.100 1.300 1.900 2.400 2.400l.9-1 2.300 1-.3 1.600c-.1.600-.6 1-1.200 1C8.700 13.400 6.600 10.400 5.500 6.700c0-.6.400-1.100 1-1.200z" fill="#fff"/>'};
+function links(){const L=[],d=s=>(s||'').replace(/\D/g,''),tr=n=>n.startsWith('0')?'90'+n.slice(1):n,u=(s,r)=>/^https?:/.test(s.trim())?s.trim():r+s.trim().replace(/^@/,''),lb=(s,r)=>s.trim().replace(new RegExp('^https?://(www\\.)?'+r+'/?'),'').replace(/^@|\/$/g,'');
+ if(hd.wa)L.push({k:'wa',l:hd.wa,h:'https://wa.me/'+tr(d(hd.wa))});
+ if(hd.tel)L.push({k:'tel',l:hd.tel,h:'tel:+'+tr(d(hd.tel))});
+ if(hd.ig)L.push({k:'ig',l:'@'+lb(hd.ig,'instagram\\.com'),h:u(hd.ig,'https://instagram.com/')});
+ if(hd.fb)L.push({k:'fb',l:lb(hd.fb,'(m\\.)?facebook\\.com'),h:u(hd.fb,'https://facebook.com/')});return L}
+function showHd(){const h=$('#hd'),L=links(),a=(t,c)=>{const e=document.createElement('div');e.className=c;e.textContent=t;return e};
+ h.hidden=!cfg.title||!(hd.t||hd.s||hd.ad||L.length);h.replaceChildren(a(hd.t,'t'));
+ if(hd.ad)h.append(a('Hazırlayan: '+hd.ad,'s'));if(hd.s)h.append(a(hd.s,'s'));
+ if(L.length){const r=a('','l');L.forEach(x=>{const e=document.createElement('a');e.href=x.h;e.target='_blank';e.rel='noopener';e.innerHTML='<svg width="18" height="18" viewBox="0 0 20 20">'+IC[x.k]+'</svg>';e.append(x.l);r.append(e)});h.append(r)}}
+function showFt(){const f=$('#ft');f.hidden=!cfg.foot||!note.trim();f.textContent=note;f.style.fontSize=cfg.fs+'px'}
+const lab=p=>nm(p)+' (No '+p.id+(p.par?', ebeveyni: '+nm(by(p.par)):'')+(p.b?', d. '+p.b:'')+')';
+function side(){updPc();$('#nt').value=note;const p=by(sel);$('#tg').textContent=p?'Hedef: '+lab(blood(p)):'Hedef: seçili kişi yok. Eklenenler bağımsız yeni ağaç olur.';$('#card').hidden=!p;$('#bCh').disabled=!p;$('#bSp').disabled=!p;
+ const b=p&&blood(p),ss=b?spsOf(b):[];$('#bSp').textContent=ss.length===0?'Eş ekle':ss.length===1?'2. eş ekle':'Eş (en fazla 2)';if(!p){$('#pmw').hidden=true;return}
+ document.querySelectorAll('#flds input').forEach(i=>i.value=p[i.dataset.k]||'');$('#eg').value=p.g||'';
+ $('#pmw').hidden=ss.length!==2||!!p.of;$('#pm').replaceChildren(...ss.map(s=>{const o=document.createElement('option');o.value=s.id;o.textContent=nm(s);return o}));
+ $('#bSp').disabled=ss.length>=2;$('#brOn').checked=!!b.br;$('#gc').value=GC[b.id]||BR;$('#brL').value=b.bl||'';
+ const pr=b.par?by(b.par):null;$('#inf').textContent='No '+p.id+'. '+(pr?'Ebeveyn: '+nm(pr)+'. ':'')+'Eş: '+(ss.length?ss.map(nm).join(', '):'yok')+'. Çocuk: '+kidsOf(b).length+'. Tüm soyu: '+descs(b)+' kişi.'}
+function ctl(){$('#cw').value=cfg.W;$('#ch').value=cfg.H;$('#cf').value=cfg.F;$('#csp').value=cfg.sp;document.querySelectorAll('[data-s]').forEach(i=>i.checked=!!cfg.show[i.dataset.s]);document.querySelectorAll('[data-h]').forEach(i=>i.value=hd[i.dataset.h]||'');document.querySelectorAll('[data-c]').forEach(i=>{const v=cfg[i.dataset.c];if(i.type==='checkbox')i.checked=!!v;else i.value=v});showHd();showFt()}
+function changed(refit){save();keep(()=>{render();side()});if(refit)fit()}
+const getName=()=>{const v=$('#nm').value.trim();if(!v){$('#nm').focus();return null}$('#nm').value='';$('#nm').focus();return v};
+$('#bRoot').onclick=()=>{const v=getName();if(!v)return;sel=add(split(v)).id;changed();goTo(sel)};
+$('#bSp').onclick=()=>{const v=getName(),p=by(sel);if(!v||!p)return;addSp(p,v);changed()};
+$('#bCh').onclick=()=>{const v=getName(),p=by(sel);if(!v||!p)return;addChild(p,v);changed()};
+$('#nm').onkeydown=e=>{if(e.key==='Enter')(by(sel)?$('#bCh'):$('#bRoot')).click()};
+document.querySelectorAll('#flds input').forEach(i=>i.oninput=()=>{const p=by(sel);if(!p)return;p[i.dataset.k]=i.value;save('f'+i.dataset.k);keep(render)});
+document.querySelectorAll('[data-h]').forEach(i=>i.oninput=()=>{hd[i.dataset.h]=i.value;save();showHd()});
+$('#eg').onchange=e=>{const p=by(sel);if(p){p.g=e.target.value;save();keep(render)}};
+$('#bDel').onclick=()=>del(sel);
+const bsel=()=>{const p=by(sel);return p&&blood(p)};
+$('#brOn').onchange=e=>{const b=bsel();if(!b)return;if(e.target.checked)b.br=1;else{delete b.br;delete b.bl}changed()};
+$('#gc').oninput=e=>{const b=bsel();if(b){b.col=e.target.value;save();keep(render)}};
+$('#gcr').onclick=()=>{const b=bsel();if(b){delete b.col;changed()}};
+$('#brL').oninput=e=>{const b=bsel();if(b){b.bl=e.target.value||undefined;save();keep(render)}};
+[['cw','W'],['ch','H'],['cf','F']].forEach(([i,k])=>{$('#'+i).oninput=e=>{cfg[k]=+e.target.value;save();keep(render)}});
+$('#csp').onchange=e=>{cfg.sp=e.target.value;changed()};
+document.querySelectorAll('[data-s]').forEach(i=>i.onchange=()=>{cfg.show[i.dataset.s]=i.checked;changed()});
+function importText(t,T){const st=[];let first=null;
+ t.split('\n').forEach(l=>{if(!l.trim())return;const lv=Math.floor(l.match(/^\s*/)[0].replace(/\t/g,'  ').length/2);let s=l.trim(),pi=0;const m=s.match(/^~(\d)\s+/);if(m){pi=+m[1];s=s.slice(m[0].length)}
+  const[a,...ss]=s.split('+').map(x=>x.trim()),up=lv?st[Math.min(lv,st.length)-1]:T,p=add({...split(a),par:up?up.id:null});
+  if(up){const us=spsOf(up);p.pm=pi?(us[pi-1]||{}).id:us.length===1?us[0].id:up===T&&us.length===2?(+$('#pm').value||null):null}
+  ss.slice(0,2).forEach(x=>add({...split(x),of:p.id}));st[lv]=p;st.length=lv+1;first=first||p});return first}
+$('#bBulk').onclick=async()=>{const t=$('#bt').value;if(!t.trim())return;const T=by(sel)?blood(by(sel)):null,n=t.split('\n').filter(l=>l.trim()).reduce((a,l)=>a+l.replace(/^\s*~\d\s+/,'').split('+').length,0);
+ if(!await ask('Toplu ekleme',n+' kişi '+(T?'“'+lab(T)+'” kişisinin çocukları olarak eklenecek.':'bağımsız yeni ağaç olarak eklenecek.')+' Aynı isimli kişilerle karışmaması için hedef, kişi numarasıyla (No) belirlenir.','Ekle'))return;
+ const f=importText(t,T);$('#bt').value='';changed();if(f)goTo(f.id)};
+$('#nt').oninput=e=>{note=e.target.value;save('note');showFt()};
+function find(n){const v=$('#q').value.trim().toLocaleLowerCase('tr');if(!v)return;const m=P.filter(x=>nm(x).toLocaleLowerCase('tr').includes(v));if(!m.length)return;qi=(n?qi+1:0)%m.length;sel=m[qi].id;render();side();goTo(sel)}
+$('#q').oninput=()=>find(0);$('#q').onkeydown=e=>{if(e.key==='Enter')find(1)};
+$('#bOr').onclick=()=>{V=!V;changed(true)};$('#bFit').onclick=fit;$('#bZi').onclick=()=>zoom(1.2);$('#bZo').onclick=()=>zoom(1/1.2);
+sv.oncontextmenu=e=>e.preventDefault();
+const pts=new Map();let pinch=null,lpT=null;
+sv.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();pts.set(e.pointerId,[e.clientX,e.clientY]);sv.setPointerCapture(e.pointerId);
+ if(pts.size===1){pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,t:e.target.closest('.bx'),moved:0};
+  if(pan.t&&e.pointerType==='touch')lpT=setTimeout(()=>{if(pan&&!pan.moved){pan.lp=1;sel=+pan.t.dataset.id;render();side();showCm(e.clientX,e.clientY)}},550)}
+ else{clearTimeout(lpT);pan=null;const[a,b]=[...pts.values()],r=sv.getBoundingClientRect(),cx=(a[0]+b[0])/2-r.left,cy=(a[1]+b[1])/2-r.top;pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:view.k,wx:(cx-view.x)/view.k,wy:(cy-view.y)/view.k}}};
+sv.onpointermove=e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pinch&&pts.size>=2){const[a,b]=[...pts.values()],r=sv.getBoundingClientRect(),cx=(a[0]+b[0])/2-r.left,cy=(a[1]+b[1])/2-r.top;view.k=Math.max(.02,pinch.k*Math.hypot(a[0]-b[0],a[1]-b[1])/pinch.d);view.x=cx-pinch.wx*view.k;view.y=cy-pinch.wy*view.k;apply();return}
+ if(pan){const dx=e.clientX-pan.x,dy=e.clientY-pan.y;if(!pan.moved&&Math.hypot(dx,dy)>6){pan.moved=1;clearTimeout(lpT)}if(pan.moved){view.x=pan.vx+dx;view.y=pan.vy+dy;apply()}}};
+sv.onpointerup=sv.onpointercancel=e=>{pts.delete(e.pointerId);clearTimeout(lpT);
+ if(pan&&!pan.moved&&!pan.lp&&e.type==='pointerup'){sel=pan.t?+pan.t.dataset.id:null;render();side()}
+ if(pts.size<2)pinch=null;if(pts.size===0)pan=null};
+sv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1,e.offsetX,e.offsetY)};
+function dl(name,type,data){const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;a.click()}
+function pdf(j,iw,ih,pw,ph){const en=new TextEncoder(),parts=[],o=[];let n=0;const w=x=>{const b=typeof x==='string'?en.encode(x):x;parts.push(b);n+=b.length};
+ w('%PDF-1.4\n');const ob=(i,s)=>{o[i]=n;w(i+' 0 obj\n'+s+'\nendobj\n')};
+ ob(1,'<</Type/Catalog/Pages 2 0 R>>');ob(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+ ob(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw} ${ph}]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>`);
+ o[4]=n;w(`4 0 obj\n<</Type/XObject/Subtype/Image/Width ${iw}/Height ${ih}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${j.length}>>\nstream\n`);w(j);w('\nendstream\nendobj\n');
+ const c=`q ${pw} 0 0 ${ph} 0 0 cm /I Do Q`;ob(5,`<</Length ${c.length}>>\nstream\n${c}\nendstream`);
+ const x=n;w('xref\n0 6\n0000000000 65535 f \n');for(let i=1;i<=5;i++)w(String(o[i]).padStart(10,'0')+' 00000 n \n');
+ w(`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(parts,{type:'application/pdf'})}
+function exp(id,fmt){const t=document.createElementNS(NS,'g'),b=draw(t,id,false);if(!t.childNodes.length)return;
+ const m=40,cw=Math.ceil(Math.max(b.w+2*m,1000)),F='font-family="Georgia,serif" text-anchor="middle" fill="#3d2610"',T=(y,s,x,wt)=>`<text x="${cw/2}" y="${y}" font-size="${s}" ${wt?'font-weight="700" ':''}${F}>${esc(x)}</text>`;
+ let y=m,h='';
+ if(cfg.title){y+=46;h+=T(y,44,hd.t||'Soy Ağacı',1)}
+ if(id){y+=cfg.title?34:30;h+=T(y,22,nm(blood(by(id)))+' soyu')}
+ if(cfg.title){if(hd.ad){y+=28;h+=T(y,17,'Hazırlayan: '+hd.ad)}
+  y+=26;h+=`<line x1="${cw/2-300}" x2="${cw/2+300}" y1="${y}" y2="${y}" stroke="#c8962b" stroke-width="3"/>`;
+  wrap(hd.s||'',16,cw-160,0).filter(Boolean).forEach(l=>{y+=26;h+=T(y,16,l)});
+  const L=links();if(L.length){y+=36;cx.font='16px Georgia,serif';const ws=L.map(e=>26+cx.measureText(e.l).width),tot=ws.reduce((a,c)=>a+c,0)+34*(L.length-1);let x=(cw-tot)/2;
+   L.forEach((e,i)=>{h+=`<a href="${esc(e.h)}" target="_blank"><svg x="${x}" y="${y-16}" width="20" height="20" viewBox="0 0 20 20">${IC[e.k]}</svg><text x="${x+26}" y="${y}" font-size="16" font-family="Georgia,serif" fill="#3d2610">${esc(e.l)}</text></a>`;x+=ws[i]+34})}}
+ y+=m;const FT=cfg.foot&&note.trim()?note.trim().split('\n').flatMap(l=>wrap(l,cfg.fs,cw-2*m-40,0)):[],fh=FT.length?FT.length*cfg.fs*1.45+24:0,H0=y+b.h+m,H=Math.ceil(H0+(fh?fh+m:0));
+ let f='';if(fh){f=`<rect x="${m}" y="${H0}" width="${cw-2*m}" height="${fh}" rx="12" fill="#fff" stroke="#6b4423" stroke-width="2"/>`+FT.map((l,i)=>`<text x="${m+20}" y="${H0+12+cfg.fs*1.1+i*cfg.fs*1.45}" font-size="${cfg.fs}" font-family="Georgia,serif" fill="#3d2610">${esc(l)}</text>`).join('')}
+ const svg=`<svg xmlns="${NS}" width="${cw}" height="${H}" viewBox="0 0 ${cw} ${H}"><rect width="${cw}" height="${H}" fill="#fbf5e6"/><rect x="6" y="6" width="${cw-12}" height="${H-12}" fill="none" stroke="#6b4423" stroke-width="4"/><style>${BXCSS}</style>${h}<g transform="translate(${(cw-b.w)/2-b.x},${y-b.y})">${t.innerHTML}</g>${f}</svg>`;
+ const fn='soy-agaci'+(id?'-'+nm(blood(by(id))).replace(/[^\wığüşöçİĞÜŞÖÇ]+/g,'_'):'');
+ if(fmt==='svg')return dl(fn+'.svg','image/svg+xml',svg);
+ const im=new Image();im.onload=()=>{const sc=Math.min(4,16000/Math.max(cw,H),Math.sqrt(2e8/(cw*H))),c=document.createElement('canvas');c.width=Math.floor(cw*sc);c.height=Math.floor(H*sc);
+  const x=c.getContext('2d');x.fillStyle='#fbf5e6';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+  if(fmt==='png')c.toBlob(o=>dl(fn+'.png','image/png',o));
+  else c.toBlob(async o=>{const j=new Uint8Array(await o.arrayBuffer()),k=Math.min(.75,14000/Math.max(cw,H));dl(fn+'.pdf','application/pdf',pdf(j,c.width,c.height,Math.round(cw*k),Math.round(H*k)))},'image/jpeg',.97)};
+ im.src=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}))}
+$('#bJs').onclick=()=>dl('soy-agaci.json','application/json',JSON.stringify({ver:3,P,nid,V,note,cfg,hd}));
+$('#bLd').onclick=()=>$('#fl').click();
+$('#fl').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{try{const s=JSON.parse(t);if(s.P[0]&&s.P[0].name!==undefined)mig(s.P);load(s);sel=null;ctl();changed(true)}catch(x){alert('Dosya okunamadı.')}});e.target.value=''};
+$('#bClr').onclick=async()=>{if(P.length&&await ask('Temizle','Tüm ağaç silinecek. Yanlışlıkla olursa ↶ Geri ile döndürebilirsin.','Temizle')){P=[];sel=null;changed(true)}};
+document.querySelectorAll('#ov button').forEach(b=>b.onclick=()=>{V=b.dataset.o==='1';$('#ov').hidden=true;changed(true);$('#nm').focus()});
+
+function ask(t,m,ok,opts){return new Promise(res=>{$('#mt').textContent=t;$('#mm').textContent=m;$('#mo').textContent=ok||'Tamam';const x=$('#mx');x.replaceChildren();let v=0;
+ if(opts)opts.forEach((o,i)=>{const l=document.createElement('label'),r=document.createElement('input');r.type='radio';r.name='mo';r.checked=!i;r.onchange=()=>v=i;l.className='ck';l.append(r,' '+o);x.append(l)});
+ const done=r=>{$('#md').hidden=true;res(r)};$('#mo').onclick=()=>done(opts?v:true);$('#mn').onclick=()=>done(opts?null:false);$('#md').hidden=false;$('#mo').focus()})}
+function toast(m){const t=$('#ts');t.textContent=m;t.hidden=false;clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,3800)}
+function closeMenus(){document.querySelectorAll('.dd').forEach(d=>d.hidden=true)}
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=e=>{e.stopPropagation();const d=b.nextElementSibling,o=!d.hidden;closeMenus();d.hidden=o});
+document.addEventListener('click',closeMenus);
+function showCm(x,y){const c=$('#cm');closeMenus();$('#cmt').textContent=nm(blood(by(sel)))+' soyu';c.hidden=false;c.style.left=Math.max(4,Math.min(x,innerWidth-230))+'px';c.style.top=Math.max(4,Math.min(y,innerHeight-300))+'px'}
+const rows=id=>{const out=[],w=(p,g)=>{out.push({p,g,ss:spsOf(p),kids:kidsOf(p).length});kidsOf(p).forEach(c=>w(c,g+1))};(id!=null?[blood(by(id))]:P.filter(p=>!p.par&&!p.of)).forEach(r=>w(r,1));return out};
+function stats(R){const all=R.flatMap(r=>[r.p,...r.ss]),cn=(a,f)=>a.filter(f).length,top=f=>{const m={};all.forEach(p=>{const k=f(p);if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,8)};
+ const gens=Math.max(0,...R.map(r=>r.g)),bk=R.filter(r=>r.kids),mx=[...bk].sort((a,b)=>b.kids-a.kids)[0],tk=R.length-R.filter(r=>r.g===1).length,yr=all.map(p=>+((p.b||'').match(/\d{4}/)||[0])[0]).filter(Boolean);
+ return{kv:[['Toplam kişi',all.length],['Soy (kan bağı) kişi',R.length],['Eş (gelin/damat)',all.length-R.length],['Erkek',cn(all,p=>p.g==='E')],['Kadın',cn(all,p=>p.g==='K')],['Cinsiyeti belirsiz',cn(all,p=>!p.g)],['Kuşak sayısı',gens],['Çocuğu olan kişi',bk.length],['Toplam çocuk',tk],['Ortalama çocuk / aile',bk.length?(tk/bk.length).toFixed(2):'0'],['En kalabalık aile',mx?nm(mx.p)+' ('+mx.kids+' çocuk)':'-'],['En erken / en geç doğum yılı',yr.length?Math.min(...yr)+' / '+Math.max(...yr):'-'],['Vefat kaydı girilen',cn(all,p=>p.d)],['Kütük bilgisi girilen',cn(all,p=>p.k)],['Yaşadığı yer girilen',cn(all,p=>p.y)],['Telefon girilen',cn(all,p=>p.t)],['Kol çerçevesi sayısı',cn(R.map(r=>r.p),p=>p.br)]],
+ kus:Array.from({length:gens},(_,i)=>['Kuşak '+(i+1),R.filter(r=>r.g===i+1).reduce((a,r)=>a+1+r.ss.length,0)]),soy:top(p=>p.soy),ad:top(p=>p.ad.split(' ')[0])}}
+const LH=['Kuşak','Ad Soyad','Eş(ler)','Doğum','Ölüm','Kütük','Yaşadığı Yer','Telefon','Instagram','Facebook','Ebeveyn','Çocuk'];
+const lrow=r=>[r.g,r.p.ad?nm(r.p):'',r.ss.map(nm).join(' ; '),r.p.b||'',r.p.d||'',r.p.k||'',r.p.y||'',r.p.t||'',r.p.i||'',r.p.f||'',r.p.par?nm(by(r.p.par)):'',r.kids];
+const scope=id=>id!=null?nm(blood(by(id)))+' soyu':'Tüm ağaç';
+const COLS=['No','Ad','Soyad','Kızlık Soyadı','Cinsiyet','Doğum','Ölüm','Kütük','Yaşadığı Yer','Telefon','Instagram','Facebook','Eş Olduğu Kişi No','Ebeveyn No','Diğer Ebeveyn No','Kol Çerçevesi','Grup Rengi','Çerçeve Etiketi'];
+const toRow=p=>[p.id,p.ad,p.soy||'',p.kz||'',p.g||'',p.b||'',p.d||'',p.k||'',p.y||'',p.t||'',p.i||'',p.f||'',p.of||'',p.par||'',p.pm||'',p.br?1:'',p.col||'',p.bl||''];
+const needX=()=>{if(typeof XLSX==='undefined'){toast('Excel kütüphanesi yüklenemedi, internet bağlantısı gerekli.');return true}};
+function reportXlsx(id){if(needX())return;const R=rows(id),S=stats(R),wb=XLSX.utils.book_new(),sh=(n,a)=>XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(a),n);
+ sh('Genel Bilgi',[[hd.t||'Soy Ağacı'],['Kapsam',scope(id)],['Hazırlayan',hd.ad||''],['Açıklama',hd.s||''],['WhatsApp',hd.wa||''],['Telefon',hd.tel||''],['Instagram',hd.ig||''],['Facebook',hd.fb||''],['Rapor tarihi',new Date().toLocaleDateString('tr-TR')],[],['Alt bilgi / not',note]]);
+ sh('İstatistik',[...S.kv,[],['Kuşak başına kişi'],...S.kus,[],['En çok görülen soyadları'],...S.soy,[],['En çok görülen adlar'],...S.ad]);
+ sh('Soy Listesi',[LH,...R.map(r=>{const a=lrow(r);a[1]='    '.repeat(r.g-1)+a[1];return a})]);
+ const ids=new Set(R.flatMap(r=>[r.p.id,...r.ss.map(s=>s.id)])),b=id!=null?blood(by(id)).id:-1;
+ sh('Veri',[COLS,...P.filter(p=>ids.has(p.id)).map(p=>{const r=toRow(p);if(p.id===b){r[13]='';r[14]=''}return r})]);
+ XLSX.writeFile(wb,'soy-agaci-rapor'+(id!=null?'-'+nm(blood(by(id))).replace(/[^\wığüşöçİĞÜŞÖÇ]+/g,'_'):'')+'.xlsx')}
+function reportPdf(id){const R=rows(id),S=stats(R),w=window.open('','_blank');if(!w){toast('Pencere engellendi, açılır pencerelere izin ver.');return}
+ const tb=(h,r)=>'<table><tr>'+h.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr>'+r.map(x=>'<tr>'+x.map(c=>'<td>'+esc(c??'')+'</td>').join('')+'</tr>').join('')+'</table>';
+ const gi=[['Kapsam',scope(id)],['Hazırlayan',hd.ad||'-'],['Açıklama',hd.s||'-'],['WhatsApp',hd.wa||'-'],['Telefon',hd.tel||'-'],['Instagram',hd.ig||'-'],['Facebook',hd.fb||'-'],['Rapor tarihi',new Date().toLocaleDateString('tr-TR')]];
+ const lt='<table><tr>'+LH.map(x=>'<th>'+x+'</th>').join('')+'</tr>'+R.map(r=>{const a=lrow(r);return '<tr>'+a.map((c,i)=>'<td'+(i===1?' style="padding-left:'+((r.g-1)*16+6)+'px"':'')+'>'+esc(c)+'</td>').join('')+'</tr>'}).join('')+'</table>';
+ w.document.write('<!doctype html><meta charset="utf-8"><title>'+esc((hd.t||'Soy Ağacı')+' Rapor')+'</title><style>body{font:12px Georgia,serif;color:#3d2610;margin:22px}h1{text-align:center;margin:0 0 4px}h2{border-bottom:2px solid #c8962b;padding-bottom:3px;margin-top:20px}table{border-collapse:collapse;width:100%;margin-top:6px}th,td{border:1px solid #d9c9a8;padding:3px 6px;text-align:left;vertical-align:top}th{background:#f6eedd}tr{break-inside:avoid}.np{background:#fbe9a6;padding:6px 10px;margin-bottom:10px}@media print{.np{display:none}}</style><div class="np">Yazdır penceresi açılmazsa Ctrl+P, hedef olarak “PDF olarak kaydet” seç.</div><h1>'+esc(hd.t||'Soy Ağacı')+'</h1><h2>Genel Bilgi</h2>'+tb(['Alan','Değer'],gi)+(note.trim()?'<p>'+esc(note)+'</p>':'')+'<h2>İstatistik</h2>'+tb(['Başlık','Değer'],S.kv)+'<h2>Kuşak başına kişi</h2>'+tb(['Kuşak','Kişi'],S.kus)+'<h2>En çok görülen soyadları</h2>'+tb(['Soyad','Sayı'],S.soy)+'<h2>En çok görülen adlar</h2>'+tb(['Ad','Sayı'],S.ad)+'<h2>Soy listesi</h2>'+lt);
+ w.document.close();setTimeout(()=>w.print(),600);toast('Yazdır penceresinde “PDF olarak kaydet” seç.')}
+async function openSub(id){const b=blood(by(id)),ids=new Set([b.id]),w=q=>{spsOf(q).forEach(s=>ids.add(s.id));kidsOf(q).forEach(c=>{ids.add(c.id);w(c)})};w(b);
+ const A=JSON.parse(JSON.stringify(P.filter(p=>ids.has(p.id))));A.forEach(p=>{if(p.id===b.id){delete p.par;delete p.pm}});const key=Date.now().toString(36);
+ try{localStorage.setItem('soy3-sub-'+key,JSON.stringify({ver:3,P:A,nid,V,note,cfg,hd}))}catch(e){toast('Alt sayfa için yer açılamadı.');return}
+ if(!window.open(location.href.split('#')[0]+'#sub='+key,'_blank'))toast('Yeni sekme engellendi, açılır pencerelere izin ver.')}
+const ACT={svg:id=>exp(id,'svg'),png:id=>exp(id,'png'),pdf:id=>exp(id,'pdf'),rx:reportXlsx,rp:reportPdf,open:openSub};
+document.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{if(b.dataset.all||by(sel))ACT[b.dataset.a](b.dataset.all?null:sel)});
+$('#bTp').onclick=()=>{if(needX())return;const A=[COLS,[1,'Ali','YILMAZ','','E','1950','','','İstanbul','','','','','','','','',''],[2,'Ayşe','YILMAZ','KAYA','K','1955','','','','','','',1,'','','','',''],[3,'Mehmet','YILMAZ','','E','1980','','','','','','','',1,2,'','',''],[4,'Elif','YILMAZ','','K','1983','','','','','','','',1,2,'','','']],wb=XLSX.utils.book_new();
+ XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(A),'Veri');XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet([['Nasıl doldurulur?'],['No: her satıra benzersiz bir sayı ver (1, 2, 3...).'],['Eş Olduğu Kişi No: bu kişi, o numaralı kişinin eşidir.'],['Ebeveyn No: kan bağı olan ebeveynin numarası. Diğer Ebeveyn No: çocuğun diğer ebeveyni olan eşin numarası.'],['Ebeveyn ve Eş sütunları boş olan satırlar yüklerken seçtiğin yere (seçili kişinin altına ya da yeni ağaç) eklenir.'],['Cinsiyet: E veya K. Kol Çerçevesi: 1 yazarsan o kişinin soyu çerçevelenir. Grup Rengi: #rrggbb.'],['Ağacı “Dışa aktar → Rapor → Excel” ile indirirsen “Veri” sayfası bu biçimdedir, düzenleyip geri yükleyebilirsin.']]),'Açıklama');XLSX.writeFile(wb,'soy-agaci-sablon.xlsx')};
+$('#bXl').onclick=()=>{if(!needX())$('#fx').click()};
+$('#fx').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const wb=XLSX.read(await f.arrayBuffer()),ws=wb.Sheets.Veri||wb.Sheets[wb.SheetNames[0]],Rw=XLSX.utils.sheet_to_json(ws,{defval:''}).filter(r=>String(r['Ad']).trim());
+ const T=by(sel)?blood(by(sel)):null,o=[];if(T)o.push('Seçili kişinin altına ekle: '+lab(T));o.push('Ayrı yeni ağaç olarak ekle','Tüm ağacın yerine koy (mevcut ağaç silinir)');
+ const c=await ask('Excel’den yükle',Rw.length+' kişi okundu. Nereye eklensin?','Yükle',o);if(c==null)return;const mode=T?c:c+1;if(mode===2){P=[];nid=1;sel=null}
+ const S=v=>v==null?'':String(v),map={};Rw.forEach((r,i)=>{const p={id:nid++,ad:S(r['Ad']),soy:S(r['Soyad']),kz:S(r['Kızlık Soyadı']),g:S(r['Cinsiyet']).toUpperCase().slice(0,1),b:S(r['Doğum']),d:S(r['Ölüm']),k:S(r['Kütük']),y:S(r['Yaşadığı Yer']),t:S(r['Telefon']),i:S(r['Instagram']),f:S(r['Facebook'])};
+  if(r['Kol Çerçevesi'])p.br=1;if(r['Grup Rengi'])p.col=S(r['Grup Rengi']);if(r['Çerçeve Etiketi'])p.bl=S(r['Çerçeve Etiketi']);map[S(r['No']||i+1)]=p;P.push(p)});
+ Rw.forEach((r,i)=>{const p=map[S(r['No']||i+1)],g=k=>map[S(r[k])];if(g('Eş Olduğu Kişi No'))p.of=g('Eş Olduğu Kişi No').id;else if(g('Ebeveyn No')){p.par=g('Ebeveyn No').id;if(g('Diğer Ebeveyn No'))p.pm=g('Diğer Ebeveyn No').id}
+  else if(mode===0){p.par=T.id;const us=spsOf(T);p.pm=us.length===1?us[0].id:us.length===2?(+$('#pm').value||null):null}});
+ changed(true);toast(Rw.length+' kişi yüklendi.')}catch(x){toast('Excel dosyası okunamadı.')}};
+document.querySelectorAll('[data-c]').forEach(i=>i.oninput=i.onchange=()=>{cfg[i.dataset.c]=i.type==='checkbox'?(i.checked?1:0):+i.value;save();keep(render);showHd();showFt()});
+$('#bDef').onclick=async()=>{if(!await ask('Varsayılana dön','Görünümdeki tüm ayarlar (kutu ve yazı boyutları, çizgi kalınlıkları, göster/gizle seçenekleri) varsayılana döner. Kişiler ve bilgiler değişmez.','Varsayılana dön'))return;cfg=JSON.parse(JSON.stringify(DEF));ctl();changed(true)};
+const gen=p=>{let g=1;while(p.par){p=by(p.par);g++}return g};
+$('#fgo').onclick=()=>{const N=+$('#fg').value;P.forEach(p=>delete p.br);P.forEach(p=>{if(!p.of&&kidsOf(p).length&&gen(p)<=N)p.br=1});changed();toast(N+' kuşağa kol çerçevesi uygulandı.')};
+$('#fgx').onclick=()=>{P.forEach(p=>delete p.br);changed();toast('Tüm kol çerçeveleri kaldırıldı.')};
+$('#bUn').onclick=()=>undo(-1);$('#bRe').onclick=()=>undo(1);
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){if(e.key==='z'){e.preventDefault();undo(-1)}if(e.key==='y'){e.preventDefault();undo(1)}}});
+if(!has){P=JSON.parse(JSON.stringify(SEED.P));nid=SEED.nid;note=NOTE0}
+if(SUB){const r=P.find(p=>!p.par&&!p.of);if(r){document.title=nm(r)+' soyu - Soy Ağacı';$('#sb').hidden=false;$('#sb').textContent='Alt ağaç sayfası: '+nm(r)+' soyu. Burada yaptığın değişiklikler ana ağaca yazılmaz, saklamak için Ayarlar → Kaydet (JSON) kullan.'}}
+const isMob=()=>typeof matchMedia==='function'&&matchMedia('(max-width:720px)').matches;
+function updPc(){const p=by(sel),o=$('aside').classList.contains('open'),b=document.body.classList;b.toggle('so',o);const show=!!(isMob()&&p&&!o);$('#pc').hidden=!show;b.toggle('pcv',show);if(!show)return;
+ $('#pcN').textContent=nm(p);const I=[(p.b||p.d)?(p.b||'?')+' – '+(p.d||''):'',p.k&&'Kütük: '+p.k,p.y,p.t&&'Tel: '+p.t,p.i&&'IG: '+p.i,p.f&&'FB: '+p.f,'Soyu: '+descs(blood(p))+' kişi'].filter(Boolean);$('#pcI').textContent=I.join(' · ')}
+const openSheet=o=>{$('aside').classList.toggle('open',o);updPc()};
+$('#fab').onclick=()=>openSheet(true);$('#shx').onclick=()=>openSheet(false);$('#pcE').onclick=()=>openSheet(true);$('#pcX').onclick=()=>{sel=null;render();side()};
+snap();$('#ov').hidden=has;ctl();render();side();fit();
+</script></body></html>
