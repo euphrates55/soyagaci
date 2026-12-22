@@ -140,7 +140,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <div class="row"><button id="bDef">Varsayılana Dön</button><button id="bSetDef" class="p">Varsayılan Olarak Ayarla</button></div>
 <small>Kutu, içeriğe sığmazsa kendiliğinden uzar.</small></div></div></span>
 <span class="menu"><button data-m>Bilgi ▾</button><div class="dd vw" hidden><div class="vwi">
-<small style="font-weight:700;color:var(--ac)">Sürüm: v37 (22.12.2026)</small>
+<small style="font-weight:700;color:var(--ac)">Sürüm: v38 (22.12.2026)</small>
 <b>Başlık</b><div id="hfT"></div>
 <b>Alt Bilgi Metni</b><textarea id="nt" rows="3" placeholder="Not / alt bilgi"></textarea>
 <b>Yönetici Bilgileri</b><div id="hfA"></div>
@@ -742,7 +742,7 @@ function closeMenus(force){
  });
 }
 
-document.querySelectorAll('[data-m]').forEach(b=>b.onclick=e=>{e.stopPropagation();const d=b.nextElementSibling,o=!d.hidden;closeMenus(o);if(o){if(pinnedMenu===d){pinnedMenu=null;const p=d.querySelector('.dd-pin');if(p){p.classList.remove('on');p.textContent='📌 Sabitle'}}return}d.hidden=false;const r=b.getBoundingClientRect(),w=d.offsetWidth;d.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';d.style.top=(r.bottom+4)+'px';d.style.maxHeight=Math.max(160,innerHeight-r.bottom-16)+'px'});
+document.querySelectorAll('[data-m]').forEach(b=>b.onclick=e=>{e.stopPropagation();const d=b.nextElementSibling,o=!d.hidden;closeMenus(o);if(o){if(pinnedMenu===d){pinnedMenu=null;const p=d.querySelector('.dd-pin');if(p){p.classList.remove('on');p.textContent='📌 Sabitle'}}return}d.hidden=false;const r=b.getBoundingClientRect(),w=d.offsetWidth,h=d.offsetHeight,spaceBelow=innerHeight-r.bottom-16;d.style.left=Math.max(8,Math.min(r.left,innerWidth-w-8))+'px';if(spaceBelow<200&&r.top>spaceBelow){const mh=Math.max(140,r.top-16);d.style.maxHeight=mh+'px';d.style.top=Math.max(8,r.top-Math.min(h,mh)-6)+'px'}else{d.style.top=(r.bottom+4)+'px';d.style.maxHeight=Math.max(160,spaceBelow)+'px'}});
 document.querySelectorAll('.vw').forEach(d=>d.onclick=e=>{e.stopPropagation();if(e.target.closest('[data-all],[data-x]'))closeMenus(false)});
 document.addEventListener('click',()=>closeMenus(false));
 function showCm(x,y){const c=$('#cm'),b=blood(by(sel));closeMenus();$('#cmt').textContent=nm(b)+' soyu';$('#cmDone').textContent=b.done?'Bitti işaretini kaldır':'Bitti Olarak İşaretle ✓';c.hidden=false;c.style.left=Math.max(4,Math.min(x,innerWidth-230))+'px';c.style.top=Math.max(4,Math.min(y,innerHeight-340))+'px'}
