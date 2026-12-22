@@ -431,15 +431,17 @@ const applyFlt=()=>{
  let matched=fn?P.filter(fn):[];
  if(t==='sp2'){const seen=new Set();matched=matched.filter(p=>{const key=(p.par||0)+'|'+(p.pm||0)+'|'+nm(p).trim().toLocaleLowerCase('tr');if(seen.has(key))return false;seen.add(key);return true})}
  hits=matched.map(p=>p.id);qi=0;updQ();
+ closeMenus();
+ if(isMob())openSheet(false);
  if(matched.length){
   activeFlt=new Set(hits);
-  sel=hits[0];pcOn=false;
+  sel=hits[0];pcOn=false;pinned=false;
   $('#fltInfo').textContent=matched.length+' kişi gösteriliyor (diğerleri gizlendi).';
   render();side();fit();
   toast(matched.length+' kişi tek sayfada gösteriliyor.');
  }else{
   activeFlt=new Set();
-  sel=null;
+  sel=null;pcOn=false;pinned=false;
   $('#fltInfo').textContent='Eşleşen kişi bulunamadı.';
   render();side();
   toast('Eşleşen kişi bulunamadı.');
@@ -447,7 +449,7 @@ const applyFlt=()=>{
 };
 $('#bFltShow').onclick=applyFlt;
 $('#fltCity').onkeydown=e=>{if(e.key==='Enter')applyFlt()};
-$('#bFltClr').onclick=()=>{$('#fltType').value='';$('#fltCity').value='';updFltUI();activeFlt=null;hits=[];qi=0;updQ();$('#fltInfo').textContent='Filtre temizlendi, tüm ağaç gösteriliyor.';render();fit()};
+$('#bFltClr').onclick=()=>{closeMenus();if(isMob())openSheet(false);$('#fltType').value='';$('#fltCity').value='';updFltUI();activeFlt=null;hits=[];qi=0;updQ();$('#fltInfo').textContent='Filtre temizlendi, tüm ağaç gösteriliyor.';render();fit()};
 $('#bOr').onclick=()=>{V=!V;changed(true)};$('#bFit').onclick=fit;$('#bZi').onclick=()=>zoom(1.2);$('#bZo').onclick=()=>zoom(1/1.2);
 sv.oncontextmenu=e=>e.preventDefault();
 const pts=new Map();let pinch=null,lpT=null;
