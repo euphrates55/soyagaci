@@ -140,7 +140,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <div class="row"><button id="bDef">Varsayılana Dön</button><button id="bSetDef" class="p">Varsayılan Olarak Ayarla</button></div>
 <small>Kutu, içeriğe sığmazsa kendiliğinden uzar.</small></div></div></span>
 <span class="menu"><button data-m>Bilgi ▾</button><div class="dd vw" hidden><div class="vwi">
-<small style="font-weight:700;color:var(--ac)">Sürüm: v50 (22.12.2026)</small>
+<small style="font-weight:700;color:var(--ac)">Sürüm: v51 (22.12.2026)</small>
 <b>Başlık</b><div id="hfT"></div>
 <b>Alt Bilgi Metni</b><textarea id="nt" rows="3" placeholder="Not / alt bilgi"></textarea>
 <b>Yönetici Bilgileri</b><div id="hfA"></div>
@@ -240,14 +240,14 @@ if(m1&&m2&&m1.par===m2.par){
  P=P.filter(p=>p.id!==m2.id);
 }
 clampCfg()}
-const sm=location.hash.match(/sub=(\w+)/);if(sm)SUB='soy3-sub-'+sm[1];
-try{const s=JSON.parse(localStorage.getItem(SUB||'soy3')||(SUB?null:localStorage.getItem('soy2'))||'null');if(s&&s.P){load(s);has=true}}catch(e){}
-try{const lb=+localStorage.getItem('soy3-lastBak');if(lb)lastBak=lb}catch(e){}
+const sm=location.hash.match(/sub=(\w+)/);if(sm)SUB='gunaylar-sub-'+sm[1];
+try{const s=JSON.parse(localStorage.getItem(SUB||'gunaylar')||(SUB?null:(localStorage.getItem('soy3')||localStorage.getItem('soy2')))||'null');if(s&&s.P){load(s);has=true}}catch(e){}
+try{const lb=+(localStorage.getItem('gunaylar-lastBak')||localStorage.getItem('soy3-lastBak'));if(lb)lastBak=lb}catch(e){}
 let hist=[],hi=-1;
 const updUn=()=>{$('#bUn').disabled=hi<1;$('#bRe').disabled=hi>=hist.length-1};
 function snap(tag){const s=JSON.stringify({P,nid,note}),t=Date.now();if(hi>=0&&hist[hi].s===s)return;
  if(hi>=0&&tag&&hist[hi].tag===tag&&t-hist[hi].t<1200)hist[hi]={s,tag,t};else{hist=hist.slice(0,hi+1);hist.push({s,tag,t});hi=hist.length-1;if(hist.length>100){hist.shift();hi--}}updUn()}
-const store=()=>{try{localStorage.setItem(SUB||'soy3',JSON.stringify({ver:3,P,nid,V,note,cfg,hd,lastBak,userPal}))}catch(e){}};
+const store=()=>{try{localStorage.setItem(SUB||'gunaylar',JSON.stringify({ver:3,P,nid,V,note,cfg,hd,lastBak,userPal}))}catch(e){}};
 const save=tag=>{snap(tag);store()};
 function undo(d){const j=hi+d;if(j<0||j>=hist.length)return;hi=j;const o=JSON.parse(hist[hi].s);P=o.P;nid=o.nid;note=o.note;if(!by(sel))sel=null;store();keep(()=>{render();side()});showFt();updUn()}
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -699,7 +699,7 @@ sv.onpointerup=sv.onpointercancel=e=>{pts.delete(e.pointerId);clearTimeout(lpT);
 sv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.1:1/1.1,e.offsetX,e.offsetY)};
 function dl(name,type,data){const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data],{type}));a.download=name;a.click()}
 async function backupNow(){
- lastBak=Date.now();try{localStorage.setItem('soy3-lastBak',String(lastBak))}catch(e){}store();updBakBanner();
+ lastBak=Date.now();try{localStorage.setItem('gunaylar-lastBak',String(lastBak))}catch(e){}store();updBakBanner();
  const json=JSON.stringify({ver:3,P,nid,V,note,cfg,hd,lastBak,userPal});
  const fn='soy-agaci-yedek-'+new Date().toISOString().slice(0,10)+'.json';
  const file=new File([json],fn,{type:'application/json'});
@@ -903,7 +903,7 @@ function reportPdf(id){const R=rows(id),S=stats(R),w=window.open('','_blank');if
  w.document.close();setTimeout(()=>w.print(),600);toast('Yazdır penceresinde “PDF olarak kaydet” seç.')}
 async function openSub(id){const b=blood(by(id)),ids=new Set([b.id]),w=q=>{spsOf(q).forEach(s=>ids.add(s.id));kidsOf(q).forEach(c=>{ids.add(c.id);w(c)})};w(b);
  const A=JSON.parse(JSON.stringify(P.filter(p=>ids.has(p.id))));A.forEach(p=>{if(p.id===b.id){delete p.par;delete p.pm}});const key=Date.now().toString(36);
- try{localStorage.setItem('soy3-sub-'+key,JSON.stringify({ver:3,P:A,nid,V,note,cfg,hd}))}catch(e){toast('Alt sayfa için yer açılamadı.');return}
+ try{localStorage.setItem('gunaylar-sub-'+key,JSON.stringify({ver:3,P:A,nid,V,note,cfg,hd}))}catch(e){toast('Alt sayfa için yer açılamadı.');return}
  if(!window.open(location.href.split('#')[0]+'#sub='+key,'_blank'))toast('Yeni sekme engellendi, açılır pencerelere izin ver.');else toast('Ayrı sekmede açıldı.')}
 $('#bRemOpen').onclick=()=>{
  const A=JSON.parse(JSON.stringify(P.filter(p=>!isDoneTree(p))));
@@ -911,7 +911,7 @@ $('#bRemOpen').onclick=()=>{
  const keepIds=new Set(A.map(p=>p.id));
  A.forEach(p=>{if(p.par&&!keepIds.has(p.par)){delete p.par;delete p.pm}if(p.pm&&!keepIds.has(p.pm))delete p.pm});
  const key='rem'+Date.now().toString(36);
- try{localStorage.setItem('soy3-sub-'+key,JSON.stringify({ver:3,P:A,nid,V,note,cfg:{...cfg,doneMode:'n'},hd:{...hd,t:(hd.t||'Soy Ağacı')+' (Kalanlar)'}}))}catch(e){toast('Yeni sayfa için yer açılamadı.');return}
+ try{localStorage.setItem('gunaylar-sub-'+key,JSON.stringify({ver:3,P:A,nid,V,note,cfg:{...cfg,doneMode:'n'},hd:{...hd,t:(hd.t||'Soy Ağacı')+' (Kalanlar)'}}))}catch(e){toast('Yeni sayfa için yer açılamadı.');return}
  if(!window.open(location.href.split('#')[0]+'#sub='+key,'_blank'))toast('Yeni sekme engellendi, açılır pencerelere izin ver.');else toast('Kalan '+A.length+' kişi ayrı sayfada açıldı.');
 };
 function calcRelation(idA,idB){
@@ -1015,9 +1015,9 @@ $('#bPalUser').onclick=()=>{
  cfg.palMode='user';
  changed();toast('Kayıtlı kullanıcı renkleri geri yüklendi.');
 };
-const getCurDef=()=>{try{const d=JSON.parse(localStorage.getItem('soy3-userDef')||'null');if(d&&d.cfg)return{cfg:{...DEF,...d.cfg,show:{...DEF.show,...(d.cfg.show||{})}},V:d.V!==false,palMap:d.palMap||null};if(d)return{cfg:{...DEF,...d,show:{...DEF.show,...(d.show||{})}},V:true,palMap:null}}catch(e){}return{cfg:JSON.parse(JSON.stringify(DEF)),V:true,palMap:null}};
+const getCurDef=()=>{try{const d=JSON.parse((localStorage.getItem('gunaylar-userDef')||localStorage.getItem('soy3-userDef')||'null'));if(d&&d.cfg)return{cfg:{...DEF,...d.cfg,show:{...DEF.show,...(d.cfg.show||{})}},V:d.V!==false,palMap:d.palMap||null};if(d)return{cfg:{...DEF,...d,show:{...DEF.show,...(d.show||{})}},V:true,palMap:null}}catch(e){}return{cfg:JSON.parse(JSON.stringify(DEF)),V:true,palMap:null}};
 $('#bDef').onclick=async()=>{if(!await ask('Varsayılana Dön','Görünümdeki tüm ayarlar (kutu ve yazı boyutları, çizgi kalınlıkları, renk tonları ve göster/gizle seçenekleri) varsayılana döner. Kişiler ve bilgiler değişmez.','Varsayılana Dön'))return;const d=getCurDef();cfg=d.cfg;V=d.V;if(d.palMap){P.forEach(p=>{const u=d.palMap[p.id];if(u){if(u.col)p.col=u.col;else delete p.col;if(u.fcol)p.fcol=u.fcol;else delete p.fcol}else{delete p.col;delete p.fcol}})}if($('#palTone'))$('#palTone').value=cfg.palTone??50;ctl();changed(true);toast('Kaydedilen varsayılan ayarlar ve renkler yüklendi.')};
-$('#bSetDef').onclick=()=>{const palMap={};P.forEach(p=>{if(p.col||p.fcol)palMap[p.id]={col:p.col||null,fcol:p.fcol||null}});try{localStorage.setItem('soy3-userDef',JSON.stringify({cfg,V,palMap}));toast('Mevcut görünüm ayarları, yön ve kol renkleri varsayılan olarak kaydedildi.')}catch(e){toast('Varsayılan ayar kaydedilemedi.')}};
+$('#bSetDef').onclick=()=>{const palMap={};P.forEach(p=>{if(p.col||p.fcol)palMap[p.id]={col:p.col||null,fcol:p.fcol||null}});try{localStorage.setItem('gunaylar-userDef',JSON.stringify({cfg,V,palMap}));toast('Mevcut görünüm ayarları, yön ve kol renkleri varsayılan olarak kaydedildi.')}catch(e){toast('Varsayılan ayar kaydedilemedi.')}};
 const gen=p=>{let g=1;while(p.par){p=by(p.par);g++}return g};
 $('#fgm').innerHTML=[1,2,3,4,5,6,7,8].map(g=>`<label class="ck"><input type="checkbox" value="${g}"> ${g}. Kuşak</label>`).join('');
 $('#fm').onchange=()=>{const o=$('#fm').value==='o';$('#fg').hidden=o;$('#fgm').hidden=!o};
