@@ -140,7 +140,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <div class="row"><button id="bDef">Varsayılana Dön</button><button id="bSetDef" class="p">Varsayılan Olarak Ayarla</button></div>
 <small>Kutu, içeriğe sığmazsa kendiliğinden uzar.</small></div></div></span>
 <span class="menu"><button data-m>Bilgi ▾</button><div class="dd vw" hidden><div class="vwi">
-<small style="font-weight:700;color:var(--ac)">Sürüm: v45 (22.12.2026)</small>
+<small style="font-weight:700;color:var(--ac)">Sürüm: v48 (22.12.2026)</small>
 <b>Başlık</b><div id="hfT"></div>
 <b>Alt Bilgi Metni</b><textarea id="nt" rows="3" placeholder="Not / alt bilgi"></textarea>
 <b>Yönetici Bilgileri</b><div id="hfA"></div>
@@ -209,7 +209,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <div id="pcO" class="row" hidden style="margin-top:6px"><button data-a="png">PNG</button><button data-a="pdf">PDF</button><button data-a="svg">SVG</button><button data-a="rp">Rapor</button><button data-a="open">Ayrı sayfa</button></div></div>
 <div id="tip" hidden></div>
 <div id="md" hidden><div class="mb"><h3 id="mt"></h3><div id="mm"></div><div id="mx"></div><div class="row"><button id="mn">Vazgeç</button><button id="mo" class="p">Tamam</button></div></div></div><div id="ts" hidden></div>
-<div id="cm" class="dd" hidden><small id="cmt"></small><button id="cmDiag" style="background:var(--ac);color:var(--bg);font-weight:700;border-radius:6px;margin-bottom:2px">Diyagramda Göster</button><button id="cmDone">Bitti Olarak İşaretle</button><button id="cmHide">Gizle (Bu Kişi ve Soyu)</button><button id="cmSplit">Bu Kişinin Kollarını Ayır (Yan Yana)</button><button id="cmMove">Taşı (Sıra Değiştir)</button><button id="cmSwap" hidden style="background:#1f7a38;color:#fff;font-weight:700;border-radius:6px;margin-bottom:2px">Buraya Taşı / Değiştir</button><button id="cmRel">Akrabalık Hesapla…</button><button data-a="svg">Soy Ağacı: SVG</button><button data-a="png">Soy Ağacı: PNG</button><button data-a="pdf">Soy Ağacı: PDF</button><button data-a="rx">Rapor: Excel</button><button data-a="rp">Rapor: PDF</button><button data-a="open">Ayrı Sayfada Aç</button></div>
+<div id="cm" class="dd" hidden><small id="cmt"></small><button id="cmDiag" style="background:var(--ac);color:var(--bg);font-weight:700;border-radius:6px;margin-bottom:2px">Diyagramda Göster</button><button id="cmDone">Bitti Olarak İşaretle</button><button id="cmHide">Gizle (Bu Kişi ve Soyu)</button><button id="cmSplit">Bu Kişinin Kollarını Ayır (Yan Yana)</button><button id="cmMove">Taşı (Sıra Değiştir)</button><button id="cmSwap" hidden style="background:#1f7a38;color:#fff;font-weight:700;border-radius:6px;margin-bottom:2px">Buraya Taşı / Değiştir</button><button id="cmRel">Akrabalık Hesapla…</button><button data-a="svg">Soy Ağacı: SVG</button><button data-a="png">Soy Ağacı: PNG</button><button data-a="pdf">Soy Ağacı: PDF</button><button data-a="rx">Rapor: Excel</button><button data-a="rp">Rapor: PDF</button><button id="cmExpBranchesPng">Tüm + Kolları Ayrı PNG Kaydet (Klasör)</button><button id="cmExpBranchesPdf">Tüm + Kolları Ayrı PDF Kaydet (Klasör)</button><button data-a="open">Ayrı Sayfada Aç</button></div>
 <div id="ov"><div><h2 style="margin:0 0 6px">Sayfa yönü</h2><div class="mu">Ağaç nasıl akacak? PDF’teki gibi soldan sağa için yatay seç. Üstteki “Yön” düğmesiyle sonradan değiştirebilirsin.</div>
 <div class="row"><button data-o="1">Dikey<br><small>üstten alta</small></button><button data-o="0">Yatay<br><small>soldan sağa</small></button></div></div></div>
 <script>
@@ -831,7 +831,18 @@ function showCm(x,y){
   cmSwap.hidden=!canSwap;
   if(canSwap){const sp=by(moveSrcId);cmSwap.textContent='Değiştir: '+(sp?nm(sp):'')+' ↔ '+nm(b)}
  }
- c.hidden=false;c.style.left=Math.max(4,Math.min(x,innerWidth-230))+'px';c.style.top=Math.max(4,Math.min(y,innerHeight-380))+'px'
+ c.hidden=false;
+ c.style.maxHeight=Math.max(160,innerHeight-16)+'px';
+ c.style.overflowY='auto';
+ const w=c.offsetWidth||240, h=c.offsetHeight||420;
+ const left=Math.max(8,Math.min(x,innerWidth-w-8));
+ let top=y;
+ if(y+h>innerHeight-8){
+  if(y-h>=8) top=y-h;
+  else top=Math.max(8,innerHeight-h-8);
+ }
+ c.style.left=left+'px';
+ c.style.top=top+'px'
 }
 if($('#cmMove'))$('#cmMove').onclick=e=>{
  e.stopPropagation();
@@ -1075,6 +1086,130 @@ function updThkUI(){
 $('#thkQ').oninput=updThkUI;
 $('#bThkAdd').onclick=()=>{const q=($('#thkQ').value||'').trim().toLocaleLowerCase('tr');const f=q?P.find(p=>nm(p).toLocaleLowerCase('tr').includes(q)):null;if(!f){toast('Önce listeden bir kişi ara.');return}if(!Array.isArray(cfg.thkIds))cfg.thkIds=[];if(!cfg.thkIds.includes(f.id))cfg.thkIds.push(f.id);$('#thkQ').value='';save();showFt();updThkUI();toast(nm(f)+' teşekkür listesine eklendi.')};
 $('#bThkClr').onclick=()=>{cfg.thkIds=[];save();showFt();updThkUI();toast('Teşekkür listesi temizlendi.')};
+
+
+function branchFileName(p, fmt){
+ const b = blood(p);
+ const ss = spsOf(b);
+ const clean = s => String(s||'').trim().replace(/[\\/:*?"<>|]+/g,' ').replace(/\s+/g,' ').trim();
+ const parts = [clean(nm(b)), ...ss.map(s=>clean(nm(s)))].filter(Boolean);
+ const label = parts.join(' - ') + ' Kolu';
+ return label + '.' + fmt;
+}
+
+async function buildBranchBlob(id, fmt){
+ const t = document.createElementNS(NS,'g'), b = draw(t, id, false);
+ if(!t.childNodes.length) return null;
+ const m=40, cw=Math.ceil(Math.max(b.w+2*m, 1000)), F='font-family="Georgia,serif" text-anchor="middle" fill="#3d2610"',
+       T=(y,s,x,wt)=>`<text x="${cw/2}" y="${y}" font-size="${s}" ${wt?'font-weight="700" ':''}${F}>${esc(x)}</text>`;
+ let y=m, h='', pdfLinks=[];
+ if(cfg.title){y+=46;h+=T(y,44,((hd.t||'Soy Ağacı')+cntTitleTxt(id!=null?rows(id).reduce((a,r)=>a+1+r.ss.length,0):P.length)).trim(),1)}
+ if(id){
+  const brP = blood(by(id)), brSs = spsOf(brP);
+  const brTitle = [nm(brP), ...brSs.map(s=>nm(s))].join(' - ') + ' Kolu';
+  y+=cfg.title?34:30; h+=T(y,22,brTitle);
+ }
+ if(cfg.title){
+  if(hd.ad){y+=28;h+=T(y,17,'Hazırlayan: '+hd.ad)}
+  y+=26;h+=`<line x1="${cw/2-300}" x2="${cw/2+300}" y1="${y}" y2="${y}" stroke="#c8962b" stroke-width="3"/>`;
+  wrap(hd.s||'',16,cw-160,0).filter(Boolean).forEach(l=>{y+=26;h+=T(y,16,l)});
+  const L=links();
+  if(L.length){
+   y+=36;cx.font='16px Georgia,serif';
+   const ws=L.map(e=>26+cx.measureText(e.l).width), tot=ws.reduce((a,c)=>a+c,0)+34*(L.length-1);
+   let x=(cw-tot)/2;
+   L.forEach((e,i)=>{pdfLinks.push({x:x,y:y-18,w:ws[i],h:24,u:e.h});h+=`<a href="${esc(e.h)}" target="_blank"><svg x="${x}" y="${y-16}" width="20" height="20" viewBox="0 0 20 20">${IC[e.k]}</svg><text x="${x+26}" y="${y}" font-size="16" font-family="Georgia,serif" fill="#3d2610">${esc(e.l)}</text></a>`;x+=ws[i]+34});
+  }
+ }
+ y+=m;
+ const _ftAll=[note.trim(),thkText(),bakText()].filter(Boolean).join('\n'),
+       FT=cfg.foot&&_ftAll?_ftAll.split('\n').flatMap(l=>wrap(l,cfg.fs,cw-2*m-40,0)):[],
+       fh=FT.length?FT.length*cfg.fs*1.45+24:0,
+       H0=y+b.h+m, H=Math.ceil(H0+(fh?fh+m:0));
+ let f='';
+ if(fh){f=`<rect x="${m}" y="${H0}" width="${cw-2*m}" height="${fh}" rx="12" fill="#fff" stroke="#6b4423" stroke-width="2"/>`+FT.map((l,i)=>`<text x="${m+20}" y="${H0+12+cfg.fs*1.1+i*cfg.fs*1.45}" font-size="${cfg.fs}" font-family="Georgia,serif" fill="#3d2610">${esc(l)}</text>`).join('')}
+ const svg=`<svg xmlns="${NS}" xmlns:xlink="http://www.w3.org/1999/xlink" width="${cw}" height="${H}" viewBox="0 0 ${cw} ${H}"><rect width="${cw}" height="${H}" fill="#fbf5e6"/><rect x="6" y="6" width="${cw-12}" height="${H-12}" fill="none" stroke="#6b4423" stroke-width="4"/><style>${BXCSS}</style>${h}<g transform="translate(${(cw-b.w)/2-b.x},${y-b.y})">${t.innerHTML}</g>${f}</svg>`;
+ const big=isMob()?1.2e8:5e8;
+ if(fmt==='png'){
+  if(typeof CompressionStream!=='undefined'){
+   const sc=Math.min(cfg.pq,Math.sqrt(big*1.2/(cw*H)));
+   return await pngBlob(svg,cw,H,sc,()=>{});
+  }
+  return await new Promise((res,rej)=>{
+   const im=new Image();
+   im.onload=()=>{
+    const sc=Math.min(4,16000/Math.max(cw,H),Math.sqrt(2e8/(cw*H)));
+    const c=document.createElement('canvas');c.width=Math.floor(cw*sc);c.height=Math.floor(H*sc);
+    const x=c.getContext('2d');x.fillStyle='#fbf5e6';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+    c.toBlob(res,'image/png');
+   };
+   im.onerror=rej;
+   im.src=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml'}));
+  });
+ }
+ if(fmt==='pdf'){
+  const sc=Math.min(cfg.pq,16000/cw,Math.sqrt(big*.5/(cw*H))), S=[];
+  await renderStrips(svg,cw,H,sc,0,async(o,h,i,y2,T,c)=>{
+   const bl=await new Promise(r=>c.toBlob(r,'image/jpeg',.95));
+   S.push({d:new Uint8Array(await bl.arrayBuffer()),w:c.width,h});
+  },true);
+  const ox=(cw-b.w)/2-b.x, oy=y-b.y;
+  const an=pdfLinks.map(l=>({x:l.x*sc,y:l.y*sc,w:l.w*sc,h:l.h*sc,u:l.u}));
+  t.querySelectorAll('a').forEach(a=>{
+   const u=a.getAttribute('href'), rc=a.querySelector('rect');
+   if(u&&rc) an.push({x:(+rc.getAttribute('x')+ox)*sc,y:(+rc.getAttribute('y')+oy)*sc,w:+rc.getAttribute('width')*sc,h:+rc.getAttribute('height')*sc,u});
+  });
+  const k=Math.min(.75,14000/Math.max(cw,H));
+  return pdf(S,Math.round(cw*sc),Math.round(H*sc),+(cw*k).toFixed(2),+(H*k).toFixed(2),an);
+ }
+ return null;
+}
+
+async function exportBranches(rootId, fmt){
+ const root = by(rootId);
+ if(!root) return;
+ const b = blood(root);
+ const kids = kidsOf(b).sort(sortKids);
+ const targets = kids.length ? [b, ...kids] : [b];
+ let dirHandle = null;
+ if(window.showDirectoryPicker){
+  try{
+   dirHandle = await window.showDirectoryPicker({mode:'readwrite'});
+  }catch(e){
+   if(e && e.name==='AbortError') return;
+   dirHandle = null;
+  }
+ }
+ toast(targets.length + ' kol ayrı ' + fmt.toUpperCase() + ' olarak hazırlanıyor…');
+ let ok = 0;
+ for(let i=0;i<targets.length;i++){
+  const kp = targets[i];
+  const fn = (i===0 && kids.length ? branchFileName(kp, fmt).replace(' Kolu.'+fmt, ' Kolu (Tümü).'+fmt) : branchFileName(kp, fmt));
+  toast('(' + (i+1) + '/' + targets.length + ') ' + fn + ' kaydediliyor…');
+  const blob = await buildBranchBlob(kp.id, fmt);
+  if(!blob) continue;
+  if(dirHandle){
+   try{
+    const fh = await dirHandle.getFileHandle(fn, {create:true});
+    const wr = await fh.createWritable();
+    await wr.write(blob);
+    await wr.close();
+    ok++;
+   }catch(e){
+    dl(fn, fmt==='pdf'?'application/pdf':'image/png', blob);
+    ok++;
+   }
+  }else{
+   dl(fn, fmt==='pdf'?'application/pdf':'image/png', blob);
+   ok++;
+   await new Promise(r=>setTimeout(r,250));
+  }
+ }
+ toast(dirHandle ? ok + ' kol seçtiğin klasöre kaydedildi.' : ok + ' kol indirildi.');
+}
+
+if($('#cmExpBranchesPng')) $('#cmExpBranchesPng').onclick=()=>{closeMenus(true);exportBranches(sel,'png')};
+if($('#cmExpBranchesPdf')) $('#cmExpBranchesPdf').onclick=()=>{closeMenus(true);exportBranches(sel,'pdf')};
 
 snap();$('#ov').hidden=has;updThkUI();ctl();render();side();fit();
 </script><datalist id="trProvs"><option value="Adana"><option value="Adıyaman"><option value="Afyonkarahisar"><option value="Ağrı"><option value="Aksaray"><option value="Amasya"><option value="Ankara"><option value="Antalya"><option value="Ardahan"><option value="Artvin"><option value="Aydın"><option value="Balıkesir"><option value="Bartın"><option value="Batman"><option value="Bayburt"><option value="Bilecik"><option value="Bingöl"><option value="Bitlis"><option value="Bolu"><option value="Burdur"><option value="Bursa"><option value="Çanakkale"><option value="Çankırı"><option value="Çorum"><option value="Denizli"><option value="Diyarbakır"><option value="Düzce"><option value="Edirne"><option value="Elazığ"><option value="Erzincan"><option value="Erzurum"><option value="Eskişehir"><option value="Gaziantep"><option value="Giresun"><option value="Gümüşhane"><option value="Hakkari"><option value="Hatay"><option value="Iğdır"><option value="Isparta"><option value="İstanbul"><option value="İzmir"><option value="Kahramanmaraş"><option value="Karabük"><option value="Karaman"><option value="Kars"><option value="Kastamonu"><option value="Kayseri"><option value="Kırıkkale"><option value="Kırklareli"><option value="Kırşehir"><option value="Kilis"><option value="Kocaeli"><option value="Konya"><option value="Kütahya"><option value="Malatya"><option value="Manisa"><option value="Mardin"><option value="Mersin"><option value="Muğla"><option value="Muş"><option value="Nevşehir"><option value="Niğde"><option value="Ordu"><option value="Osmaniye"><option value="Rize"><option value="Sakarya"><option value="Samsun"><option value="Siirt"><option value="Sinop"><option value="Sivas"><option value="Şanlıurfa"><option value="Şırnak"><option value="Tekirdağ"><option value="Tokat"><option value="Trabzon"><option value="Tunceli"><option value="Uşak"><option value="Van"><option value="Yalova"><option value="Yozgat"><option value="Zonguldak"></datalist>
