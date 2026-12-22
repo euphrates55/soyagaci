@@ -115,7 +115,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <div class="row"><button id="fgo">Uygula</button><button id="fgx">Tümünü kaldır</button></div>
 <small>Kol fonu otomatik tonları:</small><div class="row"><button id="bPalVivid">Canlı</button><button id="bPalPastel">Pastel</button><button id="bPalMuted">Soluk</button></div><button id="bDef" style="width:100%">Varsayılana dön</button><small>Kutu, içeriğe sığmazsa kendiliğinden uzar.</small></div></div></span>
 <span class="menu"><button data-m>Bilgi ▾</button><div class="dd vw" hidden><div class="vwi">
-<small style="font-weight:700;color:var(--ac)">Sürüm: v16</small>
+<small style="font-weight:700;color:var(--ac)">Sürüm: v17</small>
 <b>Başlık</b><div id="hfT"></div>
 <b>Alt bilgi metni</b><textarea id="nt" rows="3" placeholder="Not / alt bilgi"></textarea>
 <b>Yönetici bilgileri</b><div id="hfA"></div>
@@ -454,7 +454,7 @@ $('#bFltClr').onclick=()=>{closeMenus();if(isMob())openSheet(false);$('#fltType'
 $('#bOr').onclick=()=>{V=!V;changed(true)};$('#bFit').onclick=fit;$('#bZi').onclick=()=>zoom(1.2);$('#bZo').onclick=()=>zoom(1/1.2);
 sv.oncontextmenu=e=>e.preventDefault();
 const pts=new Map();let pinch=null,lpT=null;
-sv.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();hideTip();pts.set(e.pointerId,[e.clientX,e.clientY]);sv.setPointerCapture(e.pointerId);
+sv.onpointerdown=e=>{if(e.button>0)return;e.preventDefault();hideTip();if(e.pointerType==='mouse')pts.clear();pts.set(e.pointerId,[e.clientX,e.clientY]);try{sv.setPointerCapture(e.pointerId)}catch(_){}
  if(pts.size===1){pan={x:e.clientX,y:e.clientY,vx:view.x,vy:view.y,t:e.target.closest('.bx'),o:e.target.closest('[data-own]'),moved:0};
   if(pan.t&&e.pointerType==='touch')lpT=setTimeout(()=>{if(pan&&!pan.moved){pan.lp=1;pcOn=false;sel=+pan.t.dataset.id;render();showCm(e.clientX,e.clientY)}},550)}
  else{clearTimeout(lpT);pan=null;const[a,b]=[...pts.values()],r=sv.getBoundingClientRect(),cx=(a[0]+b[0])/2-r.left,cy=(a[1]+b[1])/2-r.top;pinch={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:view.k,wx:(cx-view.x)/view.k,wy:(cy-view.y)/view.k}}};
@@ -543,7 +543,7 @@ document.addEventListener('click',closeMenus);
 function showCm(x,y){const c=$('#cm'),b=blood(by(sel));closeMenus();$('#cmt').textContent=nm(b)+' soyu';$('#cmDone').textContent=b.done?'Bitti işaretini kaldır':'Bitti olarak işaretle ✓';c.hidden=false;c.style.left=Math.max(4,Math.min(x,innerWidth-230))+'px';c.style.top=Math.max(4,Math.min(y,innerHeight-340))+'px'}
 $('#cmDone').onclick=()=>{const b=by(sel)&&blood(by(sel));if(!b)return;if(b.done)delete b.done;else b.done=1;changed();toast(b.done?nm(b)+' soyu bitti olarak işaretlendi.':nm(b)+' bitti işareti kaldırıldı.')};
 $('#cmRel').onclick=()=>{openRelTool(sel)};
-$('#cmDiag').onclick=()=>{const id=sel;if(!by(id))return;activeFlt=null;hits=[];qi=0;updQ();closeMenus();pcOn=false;sel=id;render();side();goTo(id);reveal();toast(nm(by(id))+' diyagramda gösteriliyor.')};
+$('#cmDiag').onclick=()=>{const id=sel;if(!by(id))return;clearTimeout(lpT);pts.clear();pan=null;pinch=null;activeFlt=null;hits=[];qi=0;updQ();closeMenus();if(isMob())openSheet(false);pcOn=false;pinned=false;sel=id;render();side();goTo(id);reveal();toast(nm(by(id))+' diyagramda gösteriliyor.')};
 
 const rows=id=>{const out=[],w=(p,g)=>{if(cfg.doneMode==='h'&&isDoneTree(p))return;out.push({p,g,ss:spsOf(p),kids:kidsOf(p).length});kidsOf(p).sort(sortKids).forEach(c=>w(c,g+1))};(id!=null?[blood(by(id))]:P.filter(p=>!p.par&&!p.of)).forEach(r=>w(r,1));return out};
 function stats(R){const all=R.flatMap(r=>[r.p,...r.ss]),cn=(a,f)=>a.filter(f).length,top=f=>{const m={};all.forEach(p=>{const k=f(p);if(k)m[k]=(m[k]||0)+1});return Object.entries(m).sort((x,y)=>y[1]-x[1]).slice(0,12)};
