@@ -1288,8 +1288,21 @@ async function exportBranches(rootId, fmt){
  const root = by(rootId);
  if(!root) return;
  const b = blood(root);
+ const targets = [];
+ const seen = new Set();
+ const walk = p => {
+  if(!p || seen.has(p.id)) return;
+  const bp = blood(p);
+  if(seen.has(bp.id)) return;
+  seen.add(bp.id);
+  const ks = kidsOf(bp).sort(sortKids);
+  if(bp.id === b.id || ks.length > 0){
+   targets.push(bp);
+  }
+  ks.forEach(walk);
+ };
+ walk(b);
  const kids = kidsOf(b).sort(sortKids);
- const targets = kids.length ? [b, ...kids] : [b];
  let dirHandle = null;
  if(window.showDirectoryPicker){
   try{
