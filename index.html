@@ -80,9 +80,38 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 .tsw{display:inline-flex;align-items:center;gap:4px;background:rgba(107,68,35,.07);border:1px solid var(--bd);border-radius:8px;padding:2px 6px}
 .tsw select{width:auto;max-width:170px;padding:4px 6px;font-weight:700;background:var(--sf);border-radius:6px}
 .tsw button{padding:4px 7px;min-height:0!important;font-size:13px}
+
+/* Desktop untouched: .hb-l is hidden by default */
+.hb-l{display:none}
+/* Collapsible footer (#ft) */
+#ft{padding:0!important;white-space:normal!important}
+.ft-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;padding:6px 12px;background:rgba(107,68,35,.06);border:0;border-bottom:1px solid transparent;cursor:pointer;font:inherit;font-size:12px;font-weight:700;color:var(--mu);text-align:left;border-radius:0}
+.ft-toggle:hover{background:rgba(107,68,35,.12);color:var(--tx)}
+#ft:not(.collapsed) .ft-toggle{border-bottom-color:var(--bd)}
+.ft-body{padding:8px 14px;white-space:pre-wrap;font-size:13px;line-height:1.45}
+#ft.collapsed .ft-body{display:none}
+#ft .ft-arr{transition:transform .2s;display:inline-block}
+#ft.collapsed .ft-arr{transform:rotate(-90deg)}
+
+/* Mobile PORTRAIT (max-width:720px) */
+@media(max-width:720px){
+ .hb-l{display:none}
+ header{display:flex;flex-wrap:wrap;align-items:center;gap:4px!important;padding:6px 8px!important}
+ header .tsw{flex:0 1 auto;min-width:0;max-width:36vw;padding:2px 4px;gap:2px;overflow:hidden}
+ header #treeSel{max-width:100%;min-width:0;font-size:13px;padding:2px 4px;text-overflow:ellipsis}
+ header .sw{flex:1 1 80px!important;min-width:70px!important;max-width:none!important}
+ header .sw input{width:100%!important;padding:6px 26px 6px 8px!important;font-size:13px;min-height:36px;box-sizing:border-box}
+ header .qc{right:24px;font-size:11px}
+ header #qp,header #qn{flex:0 0 auto!important;min-width:34px!important;width:34px!important;min-height:36px!important;height:36px!important;padding:0!important;font-size:13px}
+}
+
+/* Mobile LANDSCAPE (touch/phone in horizontal orientation, max-height:520px and max-width:960px) */
+@media(orientation:landscape) and (max-height:520px) and (max-width:960px){
+ .hb-l{display:block;flex-basis:100%;height:0;margin:0;padding:0}
+}
 </style></head><body>
 <header><h1>Soy Ağacı <small id="hc"></small></h1><span class="tsw" title="Soyağacı seç veya yeni ekle"><select id="treeSel"></select><button id="bNewTree" type="button" class="p" title="Yeni Soyağacı Ekle">+ Ağaç</button><button id="bRenTree" type="button" title="Soyağacı Adını Değiştir">✎</button><button id="bDelTree" type="button" title="Aktif Soyağacını Sil">🗑</button></span><span class="sw"><input id="q" placeholder="Kişi ara…" autocomplete="off" enterkeyhint="search"><span class="qc" id="qc"></span><button id="qx" hidden title="Temizle">✕</button></span>
-<button id="qp" title="Önceki eşleşme" disabled>◀</button><button id="qn" title="Sonraki eşleşme" disabled>▶</button>
+<button id="qp" title="Önceki eşleşme" disabled>◀</button><button id="qn" title="Sonraki eşleşme" disabled>▶</button><span class="hb-l"></span>
 <button id="bUn" title="Geri (Ctrl+Z)">↶</button><button id="bRe" title="İleri (Ctrl+Y)">↷</button>
 <span class="menu"><button id="bFit" data-m title="Sığdır / Ayır">⤢<span class="tx"> Sığdır ▾</span></button><div class="dd" hidden>
 <button id="fmFit" data-x="1">⤢ Ekrana Sığdır</button>
@@ -525,7 +554,7 @@ function showHd(){const h=$('#hd'),L=links(),a=(t,c)=>{const e=document.createEl
  if(L.length){const r=a('','l');L.forEach(x=>{const e=document.createElement('a');e.href=x.h;e.target='_blank';e.rel='noopener';e.innerHTML='<svg width="18" height="18" viewBox="0 0 20 20">'+IC[x.k]+'</svg>';e.append(x.l);r.append(e)});h.append(r)}}
 function thkText(){const names=(cfg.thkIds||[]).map(id=>by(id)).filter(Boolean).map(p=>nm(p));if(!names.length)return'';if(names.length===1)return'Katkılarından dolayı '+names[0]+'’a teşekkür ederim.';return'Katkılarından dolayı '+names.slice(0,-1).join(', ')+' ve '+names[names.length-1]+'’a teşekkür ederim.'}
 function bakText(){return lastBak?new Date(lastBak).toLocaleDateString('tr-TR')+' tarihinde oluşturulmuştur.':''}
-function showFt(){const f=$('#ft'),t=thkText(),bk=bakText(),txt=[note.trim(),t,bk].filter(Boolean).join('\n');f.hidden=!cfg.foot||!txt;f.textContent=txt;f.style.fontSize=cfg.fs+'px'}
+function showFt(){const f=$('#ft'),t=thkText(),bk=bakText(),txt=[note.trim(),t,bk].filter(Boolean).join('\n');f.hidden=!cfg.foot||!txt;let tb=f.querySelector('.ft-toggle'),bd=f.querySelector('.ft-body');if(!tb){f.textContent='';tb=document.createElement('button');tb.type='button';tb.className='ft-toggle';tb.innerHTML='<span>Alt Bilgi / Notlar</span><span class="ft-arr">▾</span>';tb.onclick=()=>{f.classList.toggle('collapsed');};bd=document.createElement('div');bd.className='ft-body';f.append(tb,bd);if(innerWidth<=720)f.classList.add('collapsed');}bd.textContent=txt;f.style.fontSize=cfg.fs+'px'}
 function updBakBanner(){
  const info=$('#bakInfo');if(info)info.textContent=lastBak?'Son yedek: '+new Date(lastBak).toLocaleDateString('tr-TR'):'Henüz yedek alınmadı.';
  if(SUB||bakDismiss){$('#bb').hidden=true;return}
