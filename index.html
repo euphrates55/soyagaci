@@ -109,6 +109,23 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 @media(orientation:landscape) and (max-height:520px) and (max-width:960px){
  .hb-l{display:block;flex-basis:100%;height:0;margin:0;padding:0}
 }
+
+/* index-son: mobile portrait header tuning */
+@media(max-width:720px){
+ .hb-l{display:none!important}
+ header{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:6px 8px!important}
+ header .tsw{flex:1 1 auto!important;min-width:0!important;max-width:56vw!important;padding:2px 4px!important;gap:2px!important;overflow:hidden!important}
+ header #treeSel{flex:1 1 auto!important;max-width:none!important;min-width:68px!important;font-size:12px!important;padding:2px 2px!important;text-overflow:ellipsis!important}
+ header .tsw button{flex:0 0 auto!important;padding:3px 5px!important;font-size:11px!important;white-space:nowrap!important}
+ header #bNewTree{padding:3px 6px!important;font-size:11px!important}
+ header .sw{flex:1 1 72px!important;min-width:64px!important;max-width:none!important}
+ header .sw input{width:100%!important;padding:6px 22px 6px 6px!important;font-size:12px!important;min-height:34px!important;box-sizing:border-box!important}
+ header .qc{right:20px!important;font-size:10px!important}
+ header #qp,header #qn{flex:0 0 auto!important;min-width:28px!important;width:28px!important;min-height:34px!important;height:34px!important;padding:0!important;font-size:12px!important}
+ header .mrow{display:flex!important;justify-content:center!important;align-items:center!important;width:100%!important;gap:6px!important}
+ header .mrow .menu{flex:0 1 auto!important;min-width:0!important}
+ header .mrow .menu>button{width:auto!important;min-width:68px!important;padding:6px 10px!important;min-height:36px!important;font-size:12px!important}
+}
 </style></head><body>
 <header><h1>Soy Ağacı <small id="hc"></small></h1><span class="tsw" title="Soyağacı seç veya yeni ekle"><select id="treeSel"></select><button id="bNewTree" type="button" class="p" title="Yeni Soyağacı Ekle">+ Ağaç</button><button id="bRenTree" type="button" title="Soyağacı Adını Değiştir">✎</button><button id="bDelTree" type="button" title="Aktif Soyağacını Sil">🗑</button></span><span class="sw"><input id="q" placeholder="Kişi ara…" autocomplete="off" enterkeyhint="search"><span class="qc" id="qc"></span><button id="qx" hidden title="Temizle">✕</button></span>
 <button id="qp" title="Önceki eşleşme" disabled>◀</button><button id="qn" title="Sonraki eşleşme" disabled>▶</button><span class="hb-l"></span>
