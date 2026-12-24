@@ -110,21 +110,23 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
  .hb-l{display:block;flex-basis:100%;height:0;margin:0;padding:0}
 }
 
+.hc-mob{display:none;font-size:11px;font-weight:700;color:var(--mu);white-space:nowrap;align-self:center;padding:0 2px}
 /* index-son: mobile portrait header tuning */
 @media(max-width:720px){
  .hb-l{display:none!important}
  header{display:flex!important;flex-wrap:wrap!important;align-items:center!important;justify-content:center!important;gap:4px!important;padding:6px 8px!important}
- header .tsw{flex:1 1 auto!important;min-width:0!important;max-width:56vw!important;padding:2px 4px!important;gap:2px!important;overflow:hidden!important}
- header #treeSel{flex:1 1 auto!important;max-width:none!important;min-width:68px!important;font-size:12px!important;padding:2px 2px!important;text-overflow:ellipsis!important}
- header .tsw button{flex:0 0 auto!important;padding:3px 5px!important;font-size:11px!important;white-space:nowrap!important}
- header #bNewTree{padding:3px 6px!important;font-size:11px!important}
- header .sw{flex:1 1 72px!important;min-width:64px!important;max-width:none!important}
- header .sw input{width:100%!important;padding:6px 22px 6px 6px!important;font-size:12px!important;min-height:34px!important;box-sizing:border-box!important}
- header .qc{right:20px!important;font-size:10px!important}
- header #qp,header #qn{flex:0 0 auto!important;min-width:28px!important;width:28px!important;min-height:34px!important;height:34px!important;padding:0!important;font-size:12px!important}
- header .mrow{display:flex!important;justify-content:center!important;align-items:center!important;width:100%!important;gap:6px!important}
+ header .tsw{flex:1 1 auto!important;min-width:0!important;max-width:50vw!important;padding:2px 4px!important;gap:2px!important;overflow:hidden!important}
+ header #treeSel{flex:1 1 auto!important;max-width:none!important;min-width:52px!important;font-size:12px!important;padding:2px 2px!important;text-overflow:ellipsis!important}
+ header .tsw button{flex:0 0 auto!important;padding:3px 4px!important;font-size:11px!important;white-space:nowrap!important}
+ header #bNewTree{padding:3px 5px!important;font-size:11px!important}
+ header .sw{flex:1 1 56px!important;min-width:48px!important;max-width:none!important}
+ header .sw input{width:100%!important;padding:6px 20px 6px 6px!important;font-size:12px!important;min-height:34px!important;box-sizing:border-box!important}
+ header .qc{right:18px!important;font-size:10px!important}
+ header #qp,header #qn{flex:0 0 26px!important;min-width:26px!important;width:26px!important;min-height:34px!important;height:34px!important;padding:0!important;font-size:11px!important}
+ header .mrow{display:flex!important;justify-content:center!important;align-items:center!important;width:100%!important;gap:4px!important;flex-wrap:nowrap!important}
  header .mrow .menu{flex:0 1 auto!important;min-width:0!important}
- header .mrow .menu>button{width:auto!important;min-width:68px!important;padding:6px 10px!important;min-height:36px!important;font-size:12px!important}
+ header .mrow .menu>button{width:auto!important;min-width:0!important;padding:6px 8px!important;min-height:36px!important;font-size:11.5px!important;white-space:nowrap!important}
+ .hc-mob{display:inline-flex!important}
 }
 #tip .md-wrap{margin-top:8px;background:#fbf5e6;border:1px solid #c8962b;border-radius:10px;padding:10px;overflow:auto;max-width:min(94vw,760px);max-height:60vh;-webkit-overflow-scrolling:touch}
 #tip .md-head{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px;font-weight:700}
@@ -207,7 +209,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <div class="row"><button id="bDef">Varsayılana Dön</button><button id="bSetDef" class="p">Varsayılan Olarak Ayarla</button></div>
 <small>Kutu, içeriğe sığmazsa kendiliğinden uzar.</small></div></div></span>
 <span class="menu"><button data-m>Bilgi ▾</button><div class="dd vw" hidden><div class="vwi">
-<small style="font-weight:700;color:var(--ac)">Sürüm: v008 (24.12.2026)</small>
+<small style="font-weight:700;color:var(--ac)">Sürüm: V-Frt-001 (24.12.2026)</small>
 <b>Başlık</b><div id="hfT"></div>
 <b>Alt Bilgi Metni</b><textarea id="nt" rows="3" placeholder="Not / alt bilgi"></textarea>
 <b>Yönetici Bilgileri</b><div id="hfA"></div>
@@ -247,6 +249,7 @@ body{-webkit-user-select:none;user-select:none}input,textarea,select{-webkit-use
 <small>Başlık ve yönetici bilgileri sayfanın üstünde (bağlantı olarak) ve tüm çıktılarda görünür.</small>
 </div></div></span>
 <span class="menu"><button data-m>Kaydet ▾</button><div class="dd" hidden><button id="bBakNow">Yedekle (iCloud / WhatsApp / İndir)</button><button id="bJs">Kaydet (JSON)</button><button id="bHtmlOne">Bu Ağacı HTML İndir</button><button id="bLd">Yükle (JSON)</button><button id="bClr">Temizle</button><small id="bakInfo"></small></div></span>
+<span id="hcMob" class="hc-mob"></span>
 </div>
 <input type="file" id="fl" accept=".json" hidden><input type="file" id="fx" accept=".xlsx,.xls,.csv" hidden></header>
 <div id="bb" hidden><span id="bbt"></span><button id="bbOk" class="p">Yedekle</button><button id="bbX">✕</button></div>
@@ -633,7 +636,7 @@ function draw(gr,rootId,inter){
   });
  }
  return X1>1e8?{x:0,y:0,w:1,h:1}:{x:X1,y:Y1,w:X2-X1,h:Y2-Y1}}
-function render(){bounds=draw(g,null,true);$('#hc').textContent=cntAppTxt(P.length).trim();{const t=document.querySelector('#hd .t');if(t)t.textContent=((hd.t||'')+cntTitleTxt(P.length)).trim()}$('#empty').hidden=P.length>0;$('#bOr').textContent='Yön: '+(V?'Dikey':'Yatay')+' ⇄';updBakBanner();if(typeof applyMoveHighlight==='function')applyMoveHighlight()}
+function render(){bounds=draw(g,null,true);$('#hc').textContent=cntAppTxt(P.length).trim();if($('#hcMob'))$('#hcMob').textContent=P.length?(P.length.toLocaleString('tr-TR')+' kişi'):'';{const t=document.querySelector('#hd .t');if(t)t.textContent=((hd.t||'')+cntTitleTxt(P.length)).trim()}$('#empty').hidden=P.length>0;$('#bOr').textContent='Yön: '+(V?'Dikey':'Yatay')+' ⇄';updBakBanner();if(typeof applyMoveHighlight==='function')applyMoveHighlight()}
 const apply=()=>g.setAttribute('transform',`translate(${view.x},${view.y}) scale(${view.k})`);
 function fit(){const r=sv.getBoundingClientRect(),k=Math.max(.02,Math.min(1.2,(r.width-60)/bounds.w,(r.height-60)/bounds.h));
  view.k=k;view.x=(r.width-bounds.w*k)/2-bounds.x*k;view.y=(r.height-bounds.h*k)/2-bounds.y*k;apply()}
@@ -847,8 +850,8 @@ $('#bFltShow').onclick=applyFlt;
 $('#fltCity').onkeydown=e=>{if(e.key==='Enter')applyFlt()};
 $('#bFltClr').onclick=()=>{closeMenus();if(isMob())openSheet(false);$('#fltType').value='';$('#fltCity').value='';updFltUI();activeFlt=null;hits=[];qi=0;updQ();$('#fltInfo').textContent='Filtre temizlendi, tüm ağaç gösteriliyor.';render();fit()};
 $('#bOr').onclick=()=>{V=!V;changed(true)};
-if($('#fmNormal'))$('#fmNormal').onclick=()=>{closeMenus(false);cfg.compact=0;ctl();changed(true);toast('Normal Mod aktif.')};
-if($('#fmCompact'))$('#fmCompact').onclick=()=>{closeMenus(false);cfg.compact=1;ctl();changed(true);toast('Sıkıştır Modu aktif: çizgili, kalpli, yana büyüyen tek sıra kutular.')};if($('#fmFit'))$('#fmFit').onclick=()=>{closeMenus(false);fit()};
+if($('#fmNormal'))$('#fmNormal').onclick=()=>{closeMenus(false);cfg.compact=0;ctl();changed(false);toast('Normal Mod aktif.')};
+if($('#fmCompact'))$('#fmCompact').onclick=()=>{closeMenus(false);cfg.compact=1;ctl();changed(false);toast('Sıkıştır Modu aktif: çizgili, kalpli, yana büyüyen tek sıra kutular.')};if($('#fmFit'))$('#fmFit').onclick=()=>{closeMenus(false);fit()};
 if($('#fmFull'))$('#fmFull').onclick=()=>{closeMenus(false);hiddenIds.clear();cfg.splitGen=0;cfg.splitRootId=null;if($('#splitGen'))$('#splitGen').value='0';changed(true);toast('Tam ağaç gösteriliyor.')};
 document.querySelectorAll('[data-sg]').forEach(b=>b.onclick=()=>{closeMenus(false);cfg.splitGen=+b.dataset.sg;cfg.splitRootId=null;if($('#splitGen'))$('#splitGen').value=String(cfg.splitGen);changed(true);toast(cfg.splitGen+'. kuşaktan itibaren yan yana ayrıldı.')});$('#bZi').onclick=()=>zoom(1.2);$('#bZo').onclick=()=>zoom(1/1.2);
 sv.oncontextmenu=e=>{
